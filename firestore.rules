@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+        data.currencyCode in ['RUB', 'USD', 'EUR', 'KZT'] &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCategory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+        data.type in ['INCOME', 'EXPENSE'] &&
+        data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 32 &&
+        data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 9 &&
+        data.monthlyBudget is number && data.monthlyBudget >= 0 && data.monthlyBudget <= 1000000000 &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.type in ['INCOME', 'EXPENSE'] &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000000 &&
+        data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+        data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+        data.note is string && data.note.size() <= 300 &&
+        data.dateEpochDay is int && data.dateEpochDay >= 0 && data.dateEpochDay <= 100000 &&
+        data.source in ['MANUAL', 'VOICE', 'SHEETS'] &&
+        data.syncId is string && data.syncId.size() >= 1 && data.syncId.size() <= 128 &&
+        data.syncStatus in ['SYNCED', 'PENDING'] &&
+        data.deletedFlag is bool &&
+        data.clientUpdatedMs is int && data.clientUpdatedMs >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReportSchedule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+        data.periodType in ['DAY', 'WEEK', 'MONTH', 'YEAR', 'CUSTOM'] &&
+        (!('customStartDay' in data) || (data.customStartDay is int && data.customStartDay >= 0 && data.customStartDay <= 100000)) &&
+        (!('customEndDay' in data) || (data.customEndDay is int && data.customEndDay >= 0 && data.customEndDay <= 100000)) &&
+        data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+        data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+        data.enabled is bool &&
+        data.includeIncome is bool &&
+        data.includeExpense is bool &&
+        data.includeBalance is bool &&
+        data.includeTopCategories is bool &&
+        data.includeBudgets is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncConfig(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.spreadsheetId is string && data.spreadsheetId.size() <= 200 &&
+        data.spreadsheetTitle is string && data.spreadsheetTitle.size() <= 120 &&
+        data.sheetTabName is string && data.sheetTabName.size() >= 1 && data.sheetTabName.size() <= 60 &&
+        data.autoSync is bool &&
+        data.conflictStrategy in ['LATEST_WINS', 'PREFER_APP', 'PREFER_SHEET'] &&
+        data.lastSyncEpochMs is int && data.lastSyncEpochMs >= 0 &&
+        data.lastSyncSummary is string && data.lastSyncSummary.size() <= 300 &&
+        data.lastSyncDirection is string && data.lastSyncDirection.size() <= 30 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'currencyCode', 'themeMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'currencyCode', 'themeMode', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'currencyCode', 'themeMode', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(categoryId) &&
+          incoming().keys().hasAll(['userId', 'name', 'type', 'iconKey', 'colorHex', 'monthlyBudget', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'type', 'iconKey', 'colorHex', 'monthlyBudget', 'sortOrder', 'createdAt', 'updatedAt']) &&
+          isValidCategory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(categoryId) &&
+          isValidCategory(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'iconKey', 'colorHex', 'monthlyBudget', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(transactionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(transactionId) &&
+          incoming().keys().hasAll(['userId', 'type', 'amount', 'categoryId', 'categoryName', 'note', 'dateEpochDay', 'source', 'syncId', 'syncStatus', 'deletedFlag', 'clientUpdatedMs', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'type', 'amount', 'categoryId', 'categoryName', 'note', 'dateEpochDay', 'source', 'syncId', 'syncStatus', 'deletedFlag', 'clientUpdatedMs', 'createdAt', 'updatedAt']) &&
+          isValidTransaction(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(transactionId) &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'categoryId', 'categoryName', 'note', 'dateEpochDay', 'source', 'syncId', 'syncStatus', 'deletedFlag', 'clientUpdatedMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(transactionId);
+      }
+
+      match /reportSchedules/{scheduleId} {
+        allow get: if isOwner(userId) && isValidId(scheduleId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(scheduleId) &&
+          incoming().keys().hasAll(['userId', 'title', 'periodType', 'hour', 'minute', 'enabled', 'includeIncome', 'includeExpense', 'includeBalance', 'includeTopCategories', 'includeBudgets', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'periodType', 'customStartDay', 'customEndDay', 'hour', 'minute', 'enabled', 'includeIncome', 'includeExpense', 'includeBalance', 'includeTopCategories', 'includeBudgets', 'createdAt', 'updatedAt']) &&
+          isValidReportSchedule(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(scheduleId) &&
+          isValidReportSchedule(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'periodType', 'customStartDay', 'customEndDay', 'hour', 'minute', 'enabled', 'includeIncome', 'includeExpense', 'includeBalance', 'includeTopCategories', 'includeBudgets', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(scheduleId);
+      }
+
+      match /syncConfig/{configId} {
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(configId) &&
+          incoming().keys().hasAll(['userId', 'spreadsheetId', 'spreadsheetTitle', 'sheetTabName', 'autoSync', 'conflictStrategy', 'lastSyncEpochMs', 'lastSyncSummary', 'lastSyncDirection', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'spreadsheetId', 'spreadsheetTitle', 'sheetTabName', 'autoSync', 'conflictStrategy', 'lastSyncEpochMs', 'lastSyncSummary', 'lastSyncDirection', 'createdAt', 'updatedAt']) &&
+          isValidSyncConfig(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(configId) &&
+          isValidSyncConfig(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['spreadsheetId', 'spreadsheetTitle', 'sheetTabName', 'autoSync', 'conflictStrategy', 'lastSyncEpochMs', 'lastSyncSummary', 'lastSyncDirection', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+    }
+  }
+}

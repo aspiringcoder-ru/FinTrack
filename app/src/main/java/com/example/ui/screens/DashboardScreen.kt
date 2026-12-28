@@ -1,0 +1,357 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.data.model.CategoryCatalog
+import com.example.data.model.CategoryItem
+import com.example.data.model.ReportPeriod
+import com.example.data.model.TransactionItem
+import com.example.data.model.TransactionType
+import com.example.ui.components.BalanceHeroCard
+import com.example.ui.components.EmptyStateView
+import com.example.ui.components.FormatUtils
+import com.example.ui.components.TransactionRow
+import com.example.ui.theme.AmountListStyle
+import com.example.ui.theme.FinTrekColors
+import com.example.ui.viewmodel.PeriodSummary
+
+@Composable
+fun DashboardScreen(
+    displayName: String?,
+    allTimeBalance: Double,
+    period: ReportPeriod,
+    summary: PeriodSummary,
+    recentTransactions: List<TransactionItem>,
+    categories: List<CategoryItem>,
+    currencySymbol: String,
+    sheetsConnected: Boolean,
+    onVoiceClick: () -> Unit,
+    onAddClick: (TransactionType) -> Unit,
+    onSyncClick: () -> Unit,
+    onSeeAllTransactions: () -> Unit,
+    onSeeAnalytics: () -> Unit,
+    onEditTransaction: (TransactionItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val semantic = FinTrekColors.current
+    val catMap = categories.associateBy { it.name.lowercase() }
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = if (!displayName.isNullOrBlank()) "Привет, ${displayName.substringBefore(" ")}" else "ФинТрек",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = "Сводка за ${period.labelRu.lowercase()}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onVoiceClick)
+                            .testTag("dashboard_voice_quick_button"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Mic,
+                                contentDescription = "Голосовой ввод",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                BalanceHeroCard(
+                    allTimeBalance = allTimeBalance,
+                    periodLabel = period.labelRu,
+                    periodIncome = summary.income,
+                    periodExpense = summary.expense,
+                    currencySymbol = currencySymbol,
+                    sheetsConnected = sheetsConnected,
+                    pendingSyncCount = summary.pendingSyncCount,
+                    onSyncClick = onSyncClick,
+                )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    QuickActionTile(
+                        label = "Голосом",
+                        icon = Icons.Rounded.Mic,
+                        tint = MaterialTheme.colorScheme.primary,
+                        container = MaterialTheme.colorScheme.primaryContainer,
+                        onClick = onVoiceClick,
+                        testTag = "quick_voice",
+                        modifier = Modifier.weight(1f),
+                    )
+                    QuickActionTile(
+                        label = "Расход",
+                        icon = Icons.Rounded.ArrowUpward,
+                        tint = semantic.expense,
+                        container = semantic.expense.copy(alpha = 0.13f),
+                        onClick = { onAddClick(TransactionType.EXPENSE) },
+                        testTag = "quick_expense",
+                        modifier = Modifier.weight(1f),
+                    )
+                    QuickActionTile(
+                        label = "Доход",
+                        icon = Icons.Rounded.ArrowDownward,
+                        tint = semantic.income,
+                        container = semantic.income.copy(alpha = 0.13f),
+                        onClick = { onAddClick(TransactionType.INCOME) },
+                        testTag = "quick_income",
+                        modifier = Modifier.weight(1f),
+                    )
+                    QuickActionTile(
+                        label = "Sheets",
+                        icon = Icons.Rounded.Sync,
+                        tint = semantic.sync,
+                        container = semantic.sync.copy(alpha = 0.13f),
+                        onClick = onSyncClick,
+                        testTag = "quick_sync",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            if (summary.topExpenses.isNotEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, semantic.cardBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Топ расходов",
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                TextButton(onClick = onSeeAnalytics) {
+                                    Text("Сводка")
+                                }
+                            }
+                            summary.topExpenses.take(4).forEach { row ->
+                                val color = CategoryCatalog.colorFor(row.categoryColorHex)
+                                val hasBudget = row.budget > 0.0
+                                val progress = if (hasBudget) {
+                                    (row.expense / row.budget).toFloat().coerceIn(0f, 1f)
+                                } else {
+                                    row.sharePercent.coerceIn(0f, 1f)
+                                }
+                                val overBudget = hasBudget && row.expense > row.budget
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = row.categoryName,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            text = if (hasBudget) {
+                                                "${FormatUtils.money(row.expense, currencySymbol)} / ${FormatUtils.money(row.budget, currencySymbol)}"
+                                            } else {
+                                                "${FormatUtils.money(row.expense, currencySymbol)} · ${(row.sharePercent * 100).toInt()}%"
+                                            },
+                                            style = AmountListStyle,
+                                            color = if (overBudget) semantic.expense else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { progress },
+                                        color = if (overBudget) semantic.expense else color,
+                                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(50)),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Последние операции",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    if (recentTransactions.isNotEmpty()) {
+                        TextButton(onClick = onSeeAllTransactions) {
+                            Text("Все")
+                        }
+                    }
+                }
+            }
+
+            if (recentTransactions.isEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, semantic.cardBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        EmptyStateView(
+                            icon = Icons.Rounded.ReceiptLong,
+                            title = "Операций пока нет",
+                            subtitle = "Нажмите «Голосом» и скажите: «Потратил 450 на кофе» или добавьте запись вручную.",
+                            actionLabel = "Добавить операцию",
+                            onAction = { onAddClick(TransactionType.EXPENSE) },
+                        )
+                    }
+                }
+            } else {
+                items(recentTransactions.take(8), key = { it.id }) { tx ->
+                    TransactionRow(
+                        item = tx,
+                        category = catMap[tx.categoryName.lowercase()],
+                        currencySymbol = currencySymbol,
+                        onClick = { onEditTransaction(tx) },
+                    )
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(84.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionTile(
+    label: String,
+    icon: ImageVector,
+    tint: Color,
+    container: Color,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, FinTrekColors.current.cardBorder),
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(container),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
