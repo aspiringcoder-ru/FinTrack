@@ -72,6 +72,7 @@ import com.example.ui.components.AddEditTransactionSheet
 import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.CategoriesScreen
 import com.example.ui.screens.DashboardScreen
+import com.example.ui.screens.LegacyImportScreen
 import com.example.ui.screens.ReportsSettingsScreen
 import com.example.ui.screens.SecuritySettingsScreen
 import com.example.ui.screens.SettingsHubScreen
@@ -101,6 +102,7 @@ enum class MainTab(
 enum class SettingsSubScreen {
     NONE,
     CATEGORIES,
+    IMPORT,
     SHEETS,
     REPORTS,
     SECURITY,
@@ -244,6 +246,9 @@ private fun AuthenticatedMainShell(
     val syncConfigState by viewModel.syncConfigState.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val lastBackupReport by viewModel.lastBackupReport.collectAsStateWithLifecycle()
+    val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
+    val importSummary by viewModel.importSummary.collectAsStateWithLifecycle()
+    val importError by viewModel.importError.collectAsStateWithLifecycle()
     val syncError by viewModel.syncError.collectAsStateWithLifecycle()
 
     LaunchedEffect(themeMode) { onThemeModeObserved(themeMode) }
@@ -336,6 +341,17 @@ private fun AuthenticatedMainShell(
                                         viewModel.saveCategory(id, name, type, iconKey, colorHex, budget)
                                     },
                                     onDeleteCategory = { viewModel.deleteCategory(it) },
+                                    onBack = { subScreen = SettingsSubScreen.NONE },
+                                )
+                            }
+                            SettingsSubScreen.IMPORT -> {
+                                LegacyImportScreen(
+                                    isImporting = isImporting,
+                                    summary = importSummary,
+                                    error = importError,
+                                    onPickFile = { uri ->
+                                        viewModel.importLegacyDatabase(context, uri)
+                                    },
                                     onBack = { subScreen = SettingsSubScreen.NONE },
                                 )
                             }
@@ -446,6 +462,7 @@ private fun AuthenticatedMainShell(
                                             activeReportsCount = schedules.count { it.enabled },
                                             lockEnabled = lockEnabled,
                                             onOpenCategories = { subScreen = SettingsSubScreen.CATEGORIES },
+                                            onOpenImport = { subScreen = SettingsSubScreen.IMPORT },
                                             onOpenSheets = { subScreen = SettingsSubScreen.SHEETS },
                                             onOpenReports = { subScreen = SettingsSubScreen.REPORTS },
                                             onOpenSecurity = { subScreen = SettingsSubScreen.SECURITY },

@@ -3,7 +3,9 @@ package com.example.data.firebase
 import android.content.Context
 import com.example.R
 import com.example.data.model.CategoryCatalog
+import com.example.data.importer.LegacyImportTransaction
 import com.example.data.model.CategoryItem
+import com.example.data.model.CategoryPreset
 import com.example.data.model.ConflictStrategy
 import com.example.data.model.EntrySource
 import com.example.data.model.ReportSchedule
@@ -286,6 +288,74 @@ class FinanceRepository(
                 ).await()
             }
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun importLegacyData(
+        userId: String,
+        newCategories: List<CategoryPreset>,
+        startSortOrder: Int,
+        transactions: List<LegacyImportTransaction>,
+    ): Result<Int> {
+        val path = "users/$userId"
+        return try {
+            val uid = requireUserId(userId)
+            val profileRef = userDoc(uid)
+            if (newCategories.isNotEmpty()) {
+                val batch = db.batch()
+                newCategories.forEachIndexed { index, preset ->
+                    val docRef = profileRef.collection("categories").document(preset.id)
+                    batch.set(
+                        docRef,
+                        mapOf(
+                            "userId" to uid,
+                            "name" to preset.name,
+                            "type" to preset.type.name,
+                            "iconKey" to preset.iconKey,
+                            "colorHex" to preset.colorHex,
+                            "monthlyBudget" to preset.monthlyBudget,
+                            "sortOrder" to startSortOrder + index,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                }
+                batch.commit().await()
+            }
+            var imported = 0
+            transactions.chunked(400).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { tx ->
+                    val docRef = profileRef.collection("transactions").document("legacy_tx_${tx.legacyId}")
+                    batch.set(
+                        docRef,
+                        mapOf(
+                            "userId" to uid,
+                            "type" to tx.type.name,
+                            "amount" to tx.amount,
+                            "categoryId" to tx.categoryId,
+                            "categoryName" to tx.categoryName,
+                            "note" to tx.note,
+                            "dateEpochDay" to tx.dateEpochDay,
+                            "source" to EntrySource.MANUAL.name,
+                            "syncId" to "legacy_${tx.legacyId}",
+                            "syncStatus" to SyncStatus.PENDING.name,
+                            "deletedFlag" to false,
+                            "clientUpdatedMs" to System.currentTimeMillis(),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp(),
+                        )
+                    )
+                    imported++
+                }
+                batch.commit().await()
+            }
+            Result.success(imported)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

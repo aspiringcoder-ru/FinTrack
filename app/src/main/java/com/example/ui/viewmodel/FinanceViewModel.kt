@@ -1,11 +1,16 @@
 package com.example.ui.viewmodel
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.firebase.FinanceRepository
+import com.example.data.importer.LegacyImportTransaction
+import com.example.data.importer.LegacyMmDbImporter
+import com.example.data.model.CategoryCatalog
 import com.example.data.model.CategoryItem
+import com.example.data.model.CategoryPreset
 import com.example.data.model.ConflictStrategy
 import com.example.data.model.CurrencyOption
 import com.example.data.model.EntrySource
@@ -130,6 +135,15 @@ class FinanceViewModel(
 
     private val _lastBackupReport = MutableStateFlow<BackupReport?>(null)
     val lastBackupReport: StateFlow<BackupReport?> = _lastBackupReport.asStateFlow()
+
+    private val _isImporting = MutableStateFlow(false)
+    val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
+
+    private val _importSummary = MutableStateFlow<String?>(null)
+    val importSummary: StateFlow<String?> = _importSummary.asStateFlow()
+
+    private val _importError = MutableStateFlow<String?>(null)
+    val importError: StateFlow<String?> = _importError.asStateFlow()
 
     private val _syncError = MutableStateFlow<String?>(null)
     val syncError: StateFlow<String?> = _syncError.asStateFlow()
@@ -655,6 +669,103 @@ class FinanceViewModel(
             if (sent) "Тестовое уведомление отправлено"
             else "Разрешите уведомления в настройках Android"
         )
+    }
+
+    // --- Legacy mmDB import ---
+
+    fun importLegacyDatabase(context: Context, uri: Uri) {
+        if (_isImporting.value) return
+        viewModelScope.launch {
+            _isImporting.value = true
+            _importSummary.value = null
+            _importError.value = null
+            try {
+                val parsed = LegacyMmDbImporter.parse(context, uri).getOrElse { error ->
+                    _importError.value = error.localizedMessage ?: "Не удалось прочитать старую базу"
+                    _isImporting.value = false
+                    return@launch
+                }
+                val usedCategoryIds = parsed.payments.map { it.categoryId }.toSet()
+                val existing = currentCategories.value
+                val resolved = existing.associate { it.name.lowercase() to (it.id to it.name) }.toMutableMap()
+                val nameMap = mapOf(
+                    "зарплата" to "заработная плата",
+                    "ремонт авто" to "сервис",
+                    "медицина" to "сервис",
+                    "лечение" to "сервис",
+                    "кур" to "сервис",
+                    "кулинария" to "чаевые",
+                    "кридит за авто" to "кредит за авто",
+                )
+                val newPresets = mutableListOf<CategoryPreset>()
+                val targetByOld = mutableMapOf<Long, Pair<String, String>>()
+                parsed.categories
+                    .filter { it.id in usedCategoryIds }
+                    .forEach { old ->
+                        val targetKey = nameMap[old.name.lowercase()] ?: old.name.lowercase()
+                        val resolvedTarget = resolved[targetKey] ?: resolved[old.name.lowercase()]
+                        if (resolvedTarget != null) {
+                            targetByOld[old.id] = resolvedTarget
+                        } else {
+                            val preset = CategoryPreset(
+                                id = "legacy_cat_${old.id}",
+                                name = displayNameFor(targetKey, old.name),
+                                type = if (old.income) TransactionType.INCOME else TransactionType.EXPENSE,
+                                iconKey = iconForTarget(targetKey, old.income),
+                                colorHex = CategoryCatalog.paletteHexes[(existing.size + newPresets.size) % CategoryCatalog.paletteHexes.size],
+                                monthlyBudget = 0.0,
+                            )
+                            newPresets += preset
+                            resolved[targetKey] = preset.id to preset.name
+                            targetByOld[old.id] = preset.id to preset.name
+                        }
+                    }
+                val importTx = parsed.payments.mapNotNull { payment ->
+                    val target = targetByOld[payment.categoryId] ?: return@mapNotNull null
+                    LegacyImportTransaction(
+                        legacyId = payment.id,
+                        type = if (payment.income) TransactionType.INCOME else TransactionType.EXPENSE,
+                        amount = payment.amount,
+                        categoryId = target.first,
+                        categoryName = target.second,
+                        note = payment.note,
+                        dateEpochDay = payment.dateEpochDay,
+                    )
+                }
+                val result = repository.importLegacyData(currentUserId, newPresets, existing.size, importTx)
+                result.onSuccess { count ->
+                    _importSummary.value = "Импортировано: $count операций, создано категорий: ${newPresets.size}, пропущено: ${parsed.skipped}"
+                    _events.tryEmit("Импорт старой базы завершён")
+                }.onFailure { error ->
+                    _importError.value = error.localizedMessage ?: "Ошибка импорта"
+                }
+            } catch (e: Exception) {
+                _importError.value = e.localizedMessage ?: "Ошибка импорта"
+            } finally {
+                _isImporting.value = false
+            }
+        }
+    }
+
+    private fun displayNameFor(targetKey: String, fallback: String): String = when (targetKey) {
+        "заработная плата" -> "Заработная плата"
+        "сервис" -> "Сервис"
+        "чаевые" -> "Чаевые"
+        "кредит за авто" -> "Кредит за авто"
+        "отдано в долг" -> "Отдано в долг"
+        else -> fallback
+    }
+
+    private fun iconForTarget(targetKey: String, income: Boolean): String = when (targetKey) {
+        "кредит за авто" -> "directions_car"
+        "отдано в долг" -> "payments"
+        "сервис" -> "build"
+        "бензин" -> "local_gas_station"
+        "штрафы" -> "gavel"
+        "квартира" -> "home"
+        "заработная плата" -> "work"
+        "чаевые" -> "payments"
+        else -> if (income) "payments" else "shopping_cart"
     }
 
     // --- Google Sheets Sync ---

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ fun SettingsHubScreen(
     activeReportsCount: Int,
     lockEnabled: Boolean,
     onOpenCategories: () -> Unit,
+    onOpenImport: () -> Unit,
     onOpenSheets: () -> Unit,
     onOpenReports: () -> Unit,
     onOpenSecurity: () -> Unit,
@@ -91,6 +93,14 @@ fun SettingsHubScreen(
                         subtitle = "Настроено разделов: $categoriesCount · иконки, цвета и бюджеты",
                         onClick = onOpenCategories,
                         testTag = "settings_categories",
+                    )
+                    SettingsMenuCard(
+                        icon = Icons.Rounded.UploadFile,
+                        iconTint = semantic.gold,
+                        title = "Импорт старой базы",
+                        subtitle = "Перенести историю из mmDB-backup.db",
+                        onClick = onOpenImport,
+                        testTag = "settings_import",
                     )
                     SettingsMenuCard(
                         icon = Icons.Rounded.TableChart,
