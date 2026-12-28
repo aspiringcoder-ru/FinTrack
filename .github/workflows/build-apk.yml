@@ -11,6 +11,7 @@ on:
       - '**.xml'
       - '**.toml'
       - 'gradle.properties'
+      - 'app/google-services.json'
       - '.github/workflows/build-apk.yml'
 
 permissions:
