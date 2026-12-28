@@ -95,8 +95,8 @@ fun SettingsHubScreen(
                     SettingsMenuCard(
                         icon = Icons.Rounded.TableChart,
                         iconTint = semantic.sync,
-                        title = "Google Таблицы",
-                        subtitle = if (sheetsConnected) "Подключено · двухсторонняя синхронизация" else "Нажмите, чтобы связать с Google Sheets API",
+                        title = "Резервная копия",
+                        subtitle = if (sheetsConnected) "Настроена · экспорт в Google Таблицу" else "Экспорт в свою Google Таблицу",
                         onClick = onOpenSheets,
                         testTag = "settings_sheets",
                     )

@@ -61,6 +61,7 @@ import com.example.data.model.EntrySource
 import com.example.data.model.ThemeMode
 import com.example.data.model.TransactionItem
 import com.example.data.model.TransactionType
+import com.example.data.sheets.GoogleSheetsBackupEngine
 import com.example.data.sheets.GoogleSheetsSyncEngine
 import com.example.notifications.ReportNotificationManager
 import com.example.security.AppLockManager
@@ -74,7 +75,7 @@ import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.ReportsSettingsScreen
 import com.example.ui.screens.SecuritySettingsScreen
 import com.example.ui.screens.SettingsHubScreen
-import com.example.ui.screens.SheetsSyncScreen
+import com.example.ui.screens.SheetsBackupScreen
 import com.example.ui.screens.TransactionsScreen
 import com.example.ui.screens.VoiceEntrySheet
 import com.example.ui.theme.FinTrekTheme
@@ -224,7 +225,8 @@ private fun AuthenticatedMainShell(
                 val db = FirebaseFirestore.getInstance(databaseId)
                 val repo = FinanceRepository(db)
                 val syncEngine = GoogleSheetsSyncEngine(repository = repo)
-                FinanceViewModel(repo, syncEngine, currentUserId, displayName)
+                val backupEngine = GoogleSheetsBackupEngine()
+                FinanceViewModel(repo, syncEngine, backupEngine, currentUserId, displayName)
             }
         }
     )
@@ -240,9 +242,8 @@ private fun AuthenticatedMainShell(
     val allTimeBalance by viewModel.allTimeBalance.collectAsStateWithLifecycle()
     val reportsState by viewModel.reportsState.collectAsStateWithLifecycle()
     val syncConfigState by viewModel.syncConfigState.collectAsStateWithLifecycle()
-    val sheetsToken by viewModel.sheetsAccessToken.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
-    val lastSyncReport by viewModel.lastSyncReport.collectAsStateWithLifecycle()
+    val lastBackupReport by viewModel.lastBackupReport.collectAsStateWithLifecycle()
     val syncError by viewModel.syncError.collectAsStateWithLifecycle()
 
     LaunchedEffect(themeMode) { onThemeModeObserved(themeMode) }
@@ -263,7 +264,7 @@ private fun AuthenticatedMainShell(
 
     val syncConfig = (syncConfigState as? UiState.Success)?.data
     val schedules = (reportsState as? UiState.Success)?.data.orEmpty()
-    val sheetsConnected = !sheetsToken.isNullOrBlank() && !syncConfig?.spreadsheetId.isNullOrBlank()
+    val sheetsConnected = syncConfig?.spreadsheetId?.startsWith("https://script.google.com/") == true
 
     // Keep cached notification summary up-to-date whenever data changes
     LaunchedEffect(activeTransactions, schedules, currency) {
@@ -339,22 +340,17 @@ private fun AuthenticatedMainShell(
                                 )
                             }
                             SettingsSubScreen.SHEETS -> {
-                                SheetsSyncScreen(
-                                    syncConfig = syncConfig,
-                                    accessToken = sheetsToken,
+                                SheetsBackupScreen(
+                                    backupUrl = syncConfig?.spreadsheetId.orEmpty(),
+                                    autoSync = syncConfig?.autoSync ?: true,
                                     isSyncing = isSyncing,
-                                    lastReport = lastSyncReport,
+                                    lastSummary = lastBackupReport?.summaryText ?: syncConfig?.lastSyncSummary,
                                     syncError = syncError,
-                                    pendingCount = periodSummary.pendingSyncCount,
-                                    onTokenObtained = { viewModel.setSheetsAccessToken(it) },
-                                    onSaveSettings = { id, title, tab, auto, st ->
-                                        viewModel.saveSyncSettings(id, title, tab, auto, st)
+                                    onSaveSettings = { url, auto ->
+                                        viewModel.saveBackupSettings(url, auto)
                                     },
-                                    onCreateSpreadsheet = { title, tab ->
-                                        viewModel.createNewSpreadsheet(title, tab)
-                                    },
-                                    onRunSync = { dir, id, tab, st ->
-                                        viewModel.runSheetsSync(dir, id, tab, st)
+                                    onRunBackup = { url ->
+                                        viewModel.runBackup(url)
                                     },
                                     onBack = { subScreen = SettingsSubScreen.NONE },
                                 )
@@ -379,7 +375,6 @@ private fun AuthenticatedMainShell(
                                     userEmail = userEmail,
                                     onLockSettingsChanged = onLockSettingsChanged,
                                     onSignOut = {
-                                        viewModel.setSheetsAccessToken(null)
                                         signOutSafely(credentialManager, scope)
                                     },
                                     onBack = { subScreen = SettingsSubScreen.NONE },
@@ -396,7 +391,6 @@ private fun AuthenticatedMainShell(
                                             recentTransactions = activeTransactions,
                                             categories = categories,
                                             currencySymbol = currency.symbol,
-                                            sheetsConnected = sheetsConnected,
                                             onVoiceClick = { showVoiceSheet = true },
                                             onSearchClick = { currentTab = MainTab.TRANSACTIONS },
                                             onAddClick = { type ->

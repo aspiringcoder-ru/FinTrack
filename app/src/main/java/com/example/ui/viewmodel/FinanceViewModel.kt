@@ -17,6 +17,8 @@ import com.example.data.model.ThemeMode
 import com.example.data.model.TransactionItem
 import com.example.data.model.TransactionType
 import com.example.data.model.UserProfile
+import com.example.data.sheets.BackupReport
+import com.example.data.sheets.GoogleSheetsBackupEngine
 import com.example.data.sheets.GoogleSheetsSyncEngine
 import com.example.data.sheets.SyncDirection
 import com.example.data.sheets.SyncReport
@@ -24,6 +26,7 @@ import com.example.notifications.ReportNotificationManager
 import com.example.voice.QueryKind
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -100,6 +103,7 @@ data class PeriodSummary(
 class FinanceViewModel(
     private val repository: FinanceRepository,
     private val syncEngine: GoogleSheetsSyncEngine,
+    private val backupEngine: GoogleSheetsBackupEngine,
     private val currentUserId: String,
     private val initialDisplayName: String?,
 ) : ViewModel() {
@@ -123,6 +127,9 @@ class FinanceViewModel(
 
     private val _lastSyncReport = MutableStateFlow<SyncReport?>(null)
     val lastSyncReport: StateFlow<SyncReport?> = _lastSyncReport.asStateFlow()
+
+    private val _lastBackupReport = MutableStateFlow<BackupReport?>(null)
+    val lastBackupReport: StateFlow<BackupReport?> = _lastBackupReport.asStateFlow()
 
     private val _syncError = MutableStateFlow<String?>(null)
     val syncError: StateFlow<String?> = _syncError.asStateFlow()
@@ -452,9 +459,8 @@ class FinanceViewModel(
             }
             if (result.isSuccess) {
                 _events.tryEmit(if (existingId.isNullOrBlank()) "Операция добавлена" else "Операция обновлена")
-                val cfg = (syncConfigState.value as? UiState.Success)?.data
-                if (triggerAutoSync && cfg?.autoSync == true && !cfg.spreadsheetId.isBlank() && !_sheetsAccessToken.value.isNullOrBlank()) {
-                    runSheetsSync(SyncDirection.BIDIRECTIONAL, cfg.spreadsheetId, cfg.sheetTabName, cfg.strategy)
+                if (triggerAutoSync) {
+                    maybeAutoBackup()
                 }
             } else {
                 _events.tryEmit(result.exceptionOrNull()?.localizedMessage ?: "Ошибка сохранения")
@@ -467,6 +473,7 @@ class FinanceViewModel(
             val res = repository.softDeleteTransaction(currentUserId, transactionId)
             if (res.isSuccess) {
                 _events.tryEmit("Операция удалена")
+                maybeAutoBackup()
             } else {
                 _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: "Не удалось удалить")
             }
@@ -495,6 +502,7 @@ class FinanceViewModel(
             )
             if (res.isSuccess) {
                 _events.tryEmit(if (categoryId.isNullOrBlank()) "Раздел создан" else "Раздел обновлён")
+                maybeAutoBackup()
             } else {
                 _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: "Ошибка сохранения раздела")
             }
@@ -506,6 +514,7 @@ class FinanceViewModel(
             val res = repository.deleteCategory(currentUserId, categoryId)
             if (res.isSuccess) {
                 _events.tryEmit("Раздел удалён")
+                maybeAutoBackup()
             } else {
                 _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: "Ошибка удаления")
             }
@@ -649,6 +658,77 @@ class FinanceViewModel(
     }
 
     // --- Google Sheets Sync ---
+
+    // --- Google Sheets backup (Apps Script webhook) ---
+
+    private fun maybeAutoBackup() {
+        val cfg = (syncConfigState.value as? UiState.Success)?.data ?: return
+        if (cfg.autoSync && cfg.spreadsheetId.startsWith("https://script.google.com/")) {
+            runBackup()
+        }
+    }
+
+    fun saveBackupSettings(url: String, autoSync: Boolean) {
+        viewModelScope.launch {
+            val cfg = (syncConfigState.value as? UiState.Success)?.data
+            val res = repository.saveSyncConfig(
+                userId = currentUserId,
+                spreadsheetId = url.trim(),
+                spreadsheetTitle = cfg?.spreadsheetTitle.orEmpty().ifBlank { "Google Таблица" },
+                sheetTabName = cfg?.sheetTabName.orEmpty().ifBlank { "Операции" },
+                autoSync = autoSync,
+                conflictStrategy = cfg?.strategy ?: ConflictStrategy.LATEST_WINS,
+            )
+            if (res.isSuccess) _events.tryEmit("Настройки резервной копии сохранены")
+            else _events.tryEmit(res.exceptionOrNull()?.localizedMessage ?: "Ошибка сохранения настроек")
+        }
+    }
+
+    fun runBackup(urlOverride: String? = null) {
+        if (_isSyncing.value) return
+        val cfg = (syncConfigState.value as? UiState.Success)?.data
+        val url = (urlOverride ?: cfg?.spreadsheetId).orEmpty().trim()
+        if (url.isBlank()) {
+            _syncError.value = "Укажите ссылку веб-приложения Apps Script."
+            return
+        }
+        viewModelScope.launch {
+            _isSyncing.value = true
+            _syncError.value = null
+            delay(350)
+            val allTx = (transactionsState.value as? UiState.Success)?.data.orEmpty()
+            val cats = currentCategories.value
+            if (urlOverride != null && urlOverride.trim() != cfg?.spreadsheetId.orEmpty()) {
+                repository.saveSyncConfig(
+                    userId = currentUserId,
+                    spreadsheetId = url,
+                    spreadsheetTitle = cfg?.spreadsheetTitle.orEmpty().ifBlank { "Google Таблица" },
+                    sheetTabName = cfg?.sheetTabName.orEmpty().ifBlank { "Операции" },
+                    autoSync = cfg?.autoSync ?: true,
+                    conflictStrategy = cfg?.strategy ?: ConflictStrategy.LATEST_WINS,
+                )
+            }
+            val result = backupEngine.sendBackup(url, allTx, cats)
+            result.onSuccess { report ->
+                _lastBackupReport.value = report
+                _events.tryEmit("Резервная копия отправлена: ${report.summaryText}")
+                repository.saveSyncConfig(
+                    userId = currentUserId,
+                    spreadsheetId = url,
+                    spreadsheetTitle = cfg?.spreadsheetTitle.orEmpty().ifBlank { "Google Таблица" },
+                    sheetTabName = cfg?.sheetTabName.orEmpty().ifBlank { "Операции" },
+                    autoSync = cfg?.autoSync ?: true,
+                    conflictStrategy = cfg?.strategy ?: ConflictStrategy.LATEST_WINS,
+                    lastSyncEpochMs = System.currentTimeMillis(),
+                    lastSyncSummary = report.summaryText,
+                    lastSyncDirection = "BACKUP",
+                )
+            }.onFailure { err ->
+                _syncError.value = err.localizedMessage ?: "Ошибка отправки резервной копии"
+            }
+            _isSyncing.value = false
+        }
+    }
 
     fun setSheetsAccessToken(token: String?) {
         _sheetsAccessToken.value = token

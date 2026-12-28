@@ -143,9 +143,6 @@ fun BalanceHeroCard(
     periodIncome: Double,
     periodExpense: Double,
     currencySymbol: String,
-    sheetsConnected: Boolean,
-    pendingSyncCount: Int,
-    onSyncClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val semantic = FinTrekColors.current
@@ -184,52 +181,11 @@ fun BalanceHeroCard(
         }
 
         Column(modifier = Modifier.padding(22.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Общий баланс",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = 0.72f),
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = 0.12f),
-                    modifier = Modifier
-                        .minimumHeightTouch()
-                        .clickable(onClick = onSyncClick)
-                        .testTag("hero_sync_badge"),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                sheetsConnected && pendingSyncCount == 0 -> Icons.Rounded.CloudDone
-                                sheetsConnected -> Icons.Rounded.Sync
-                                else -> Icons.Rounded.TableChart
-                            },
-                            contentDescription = "Статус Google Таблиц",
-                            tint = if (sheetsConnected) Color(0xFF6AE8B8) else Color(0xFFE8C07A),
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            text = when {
-                                sheetsConnected && pendingSyncCount == 0 -> "Sheets ок"
-                                sheetsConnected -> "Ждёт: $pendingSyncCount"
-                                else -> "Подкл. Sheets"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.92f),
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "Общий баланс",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.72f),
+            )
 
             Spacer(modifier = Modifier.height(6.dp))
 
@@ -275,23 +231,23 @@ fun BalanceHeroCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 HeroStatMini(
                     label = "Доходы · $periodLabel",
                     value = "+${FormatUtils.money(periodIncome, currencySymbol)}",
                     icon = Icons.Rounded.ArrowDownward,
                     accent = Color(0xFF5AE2B3),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 HeroStatMini(
                     label = "Расходы · $periodLabel",
                     value = "−${FormatUtils.money(periodExpense, currencySymbol)}",
                     icon = Icons.Rounded.ArrowUpward,
                     accent = Color(0xFFF28B8B),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

@@ -63,7 +63,6 @@ fun DashboardScreen(
     recentTransactions: List<TransactionItem>,
     categories: List<CategoryItem>,
     currencySymbol: String,
-    sheetsConnected: Boolean,
     onVoiceClick: () -> Unit,
     onSearchClick: () -> Unit,
     onAddClick: (TransactionType) -> Unit,
@@ -116,9 +115,6 @@ fun DashboardScreen(
                     periodIncome = summary.income,
                     periodExpense = summary.expense,
                     currencySymbol = currencySymbol,
-                    sheetsConnected = sheetsConnected,
-                    pendingSyncCount = summary.pendingSyncCount,
-                    onSyncClick = onSyncClick,
                 )
             }
 
@@ -240,17 +236,17 @@ fun DashboardScreen(
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "Последние операции",
                         style = MaterialTheme.typography.titleLarge,
                     )
                     if (recentTransactions.isNotEmpty()) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             TextButton(onClick = onSearchClick) {
                                 Text("Поиск")
                             }
