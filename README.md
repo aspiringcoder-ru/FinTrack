@@ -50,6 +50,7 @@ CI: workflow **Build Android APK** запускается вручную из в
 
 ## Релизы
 
+- [v1.1](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.1) — импорт старой базы `mmDB-backup.db` и переименование в FinTrack.
 - [v1.0](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.0) — первый релиз.
 - Новые версии публикуются в разделе **Releases** с APK-файлом. Перед релизом увеличивайте `versionCode`/`versionName` в `app/build.gradle.kts`.
 
