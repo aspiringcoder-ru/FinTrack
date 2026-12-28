@@ -1,18 +1,8 @@
 name: Build Android APK
 
 on:
+  # Builds are started manually: Actions -> Build Android APK -> Run workflow.
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - '**.kt'
-      - '**.kts'
-      - '**.xml'
-      - '**.toml'
-      - 'gradle.properties'
-      - 'app/google-services.json'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
