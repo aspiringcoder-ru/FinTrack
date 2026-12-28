@@ -181,8 +181,49 @@ class FinanceRepository(
             }
 
             val categoriesSnap = profileRef.collection("categories").get().await()
-            if (categoriesSnap.isEmpty) {
+            val existingCategories = categoriesSnap.documents.mapNotNull { it.toObject(CategoryItem::class.java) }
+            val legacyCategoryIds = setOf(
+                "cat_food", "cat_cafe", "cat_transport", "cat_home", "cat_health", "cat_leisure",
+                "cat_clothes", "cat_subs", "cat_salary", "cat_freelance", "cat_invest", "cat_gift_in"
+            )
+            val legacyCategoryNames = setOf(
+                "Продукты", "Кафе и рестораны", "Транспорт", "Дом и ЖКХ", "Здоровье", "Развлечения",
+                "Одежда и покупки", "Подписки и связь", "Зарплата", "Фриланс", "Инвестиции", "Подарки и кэшбэк"
+            )
+            val isLegacyDefaultSet = existingCategories.size == legacyCategoryIds.size &&
+                existingCategories.map { it.id }.toSet() == legacyCategoryIds &&
+                existingCategories.map { it.name }.toSet() == legacyCategoryNames
+
+            if (categoriesSnap.isEmpty || isLegacyDefaultSet) {
                 val batch = db.batch()
+                if (isLegacyDefaultSet) {
+                    categoriesSnap.documents.forEach { batch.delete(it.reference) }
+                    val legacyToNew = mapOf(
+                        "cat_transport" to ("cat_expense_fuel" to "Бензин"),
+                        "cat_home" to ("cat_expense_apartment" to "Квартира"),
+                        "cat_salary" to ("cat_income_salary" to "Заработная плата"),
+                    )
+                    val txSnap = profileRef.collection("transactions").get().await()
+                    txSnap.documents.forEach { doc ->
+                        val catId = doc.getString("categoryId").orEmpty()
+                        val target = legacyToNew[catId]
+                        if (target != null) {
+                            val currentName = doc.getString("categoryName")
+                            if (currentName != target.second || doc.getString("categoryId") != target.first) {
+                                batch.update(
+                                    doc.reference,
+                                    mapOf(
+                                        "categoryId" to target.first,
+                                        "categoryName" to target.second,
+                                        "syncStatus" to SyncStatus.PENDING.name,
+                                        "clientUpdatedMs" to System.currentTimeMillis(),
+                                        "updatedAt" to FieldValue.serverTimestamp(),
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
                 CategoryCatalog.defaultPresets.forEachIndexed { index, preset ->
                     val docRef = profileRef.collection("categories").document(preset.id)
                     batch.set(

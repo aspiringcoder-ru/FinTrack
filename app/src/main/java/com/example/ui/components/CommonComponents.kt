@@ -105,7 +105,7 @@ import kotlin.math.sin
 
 object FormatUtils {
     private val ruLocale = Locale("ru")
-    private val dateShortFormatter = DateTimeFormatter.ofPattern("d MMM", ruLocale)
+    private val dateShortFormatter = DateTimeFormatter.ofPattern("dd.MM.yy", ruLocale)
     private val dateFullFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", ruLocale)
 
     fun money(amount: Double, symbol: String, showDecimals: Boolean = false, signed: Boolean = false): String {
@@ -130,13 +130,7 @@ object FormatUtils {
 
     fun dateLabel(epochDay: Long): String {
         val date = LocalDate.ofEpochDay(epochDay)
-        val today = LocalDate.now()
-        return when (date) {
-            today -> "Сегодня"
-            today.minusDays(1) -> "Вчера"
-            today.minusDays(2) -> "Позавчера"
-            else -> if (date.year == today.year) date.format(dateShortFormatter) else date.format(dateFullFormatter)
-        }
+        return date.format(dateShortFormatter)
     }
 
     fun fullDate(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).format(dateFullFormatter)

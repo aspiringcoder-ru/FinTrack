@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -66,6 +65,7 @@ fun DashboardScreen(
     currencySymbol: String,
     sheetsConnected: Boolean,
     onVoiceClick: () -> Unit,
+    onSearchClick: () -> Unit,
     onAddClick: (TransactionType) -> Unit,
     onSyncClick: () -> Unit,
     onSeeAllTransactions: () -> Unit,
@@ -74,7 +74,7 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
 ) {
     val semantic = FinTrekColors.current
-    val catMap = categories.associateBy { it.name.lowercase() }
+    val catMap = categories.flatMap { cat -> listOf(cat.id to cat, cat.name.lowercase() to cat) }.toMap()
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -106,24 +106,6 @@ fun DashboardScreen(
                         )
                     }
 
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onVoiceClick)
-                            .testTag("dashboard_voice_quick_button"),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Mic,
-                                contentDescription = "Голосовой ввод",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
                 }
             }
 
@@ -268,8 +250,13 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     if (recentTransactions.isNotEmpty()) {
-                        TextButton(onClick = onSeeAllTransactions) {
-                            Text("Все")
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = onSearchClick) {
+                                Text("Поиск")
+                            }
+                            TextButton(onClick = onSeeAllTransactions) {
+                                Text("Все")
+                            }
                         }
                     }
                 }
@@ -293,13 +280,43 @@ fun DashboardScreen(
                     }
                 }
             } else {
-                items(recentTransactions.take(8), key = { it.id }) { tx ->
-                    TransactionRow(
-                        item = tx,
-                        category = catMap[tx.categoryName.lowercase()],
-                        currencySymbol = currencySymbol,
-                        onClick = { onEditTransaction(tx) },
-                    )
+                val recentGrouped = recentTransactions
+                    .take(8)
+                    .groupBy { it.dateEpochDay }
+                    .entries
+                    .sortedByDescending { it.key }
+                recentGrouped.forEach { (epochDay, dayItems) ->
+                    val dayIncome = dayItems.filter { it.txType == TransactionType.INCOME }.sumOf { it.amount }
+                    val dayExpense = dayItems.filter { it.txType == TransactionType.EXPENSE }.sumOf { it.amount }
+                    val dayNet = dayIncome - dayExpense
+                    item(key = "recent_header_$epochDay") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp, bottom = 0.dp, start = 4.dp, end = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = FormatUtils.dateLabel(epochDay),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = FormatUtils.money(dayNet, currencySymbol, signed = true),
+                                style = AmountListStyle,
+                                color = if (dayNet >= 0) semantic.income else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    items(dayItems, key = { it.id }) { tx ->
+                        TransactionRow(
+                            item = tx,
+                            category = catMap[tx.categoryId] ?: catMap[tx.categoryName.lowercase()],
+                            currencySymbol = currencySymbol,
+                            onClick = { onEditTransaction(tx) },
+                        )
+                    }
                 }
             }
 

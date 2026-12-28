@@ -5,13 +5,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.AttachMoney
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Flight
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Laptop
 import androidx.compose.material.icons.rounded.LocalCafe
+import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Payments
@@ -242,6 +245,9 @@ object CategoryCatalog {
         "bank" to Icons.Rounded.AccountBalance,
         "wallet" to Icons.Rounded.AccountBalanceWallet,
         "money" to Icons.Rounded.AttachMoney,
+        "local_gas_station" to Icons.Rounded.LocalGasStation,
+        "build" to Icons.Rounded.Build,
+        "gavel" to Icons.Rounded.Gavel,
     )
 
     val paletteHexes: List<String> = listOf(
@@ -268,18 +274,12 @@ object CategoryCatalog {
 
     val defaultPresets: List<CategoryPreset> = listOf(
         // Expense categories
-        CategoryPreset("cat_food", "Продукты", TransactionType.EXPENSE, "shopping_cart", "#0F6B4F", 30000.0),
-        CategoryPreset("cat_cafe", "Кафе и рестораны", TransactionType.EXPENSE, "cafe", "#D9822B", 12000.0),
-        CategoryPreset("cat_transport", "Транспорт", TransactionType.EXPENSE, "directions_car", "#2C6FB8", 10000.0),
-        CategoryPreset("cat_home", "Дом и ЖКХ", TransactionType.EXPENSE, "home", "#00838F", 20000.0),
-        CategoryPreset("cat_health", "Здоровье", TransactionType.EXPENSE, "health", "#C94A4A", 8000.0),
-        CategoryPreset("cat_leisure", "Развлечения", TransactionType.EXPENSE, "movie", "#5E5CE6", 10000.0),
-        CategoryPreset("cat_clothes", "Одежда и покупки", TransactionType.EXPENSE, "shopping_bag", "#B84F82", 15000.0),
-        CategoryPreset("cat_subs", "Подписки и связь", TransactionType.EXPENSE, "wifi", "#6C7A72", 3000.0),
+        CategoryPreset("cat_expense_fuel", "Бензин", TransactionType.EXPENSE, "local_gas_station", "#2C6FB8", 0.0),
+        CategoryPreset("cat_expense_service", "Сервис", TransactionType.EXPENSE, "build", "#D9822B", 0.0),
+        CategoryPreset("cat_expense_fines", "Штрафы", TransactionType.EXPENSE, "gavel", "#C94A4A", 0.0),
+        CategoryPreset("cat_expense_apartment", "Квартира", TransactionType.EXPENSE, "home", "#00838F", 0.0),
         // Income categories
-        CategoryPreset("cat_salary", "Зарплата", TransactionType.INCOME, "work", "#0D8A5F", 0.0),
-        CategoryPreset("cat_freelance", "Фриланс", TransactionType.INCOME, "laptop", "#2C6FB8", 0.0),
-        CategoryPreset("cat_invest", "Инвестиции", TransactionType.INCOME, "trending_up", "#8C6621", 0.0),
-        CategoryPreset("cat_gift_in", "Подарки и кэшбэк", TransactionType.INCOME, "gift", "#B84F82", 0.0),
+        CategoryPreset("cat_income_salary", "Заработная плата", TransactionType.INCOME, "work", "#0D8A5F", 0.0),
+        CategoryPreset("cat_income_tips", "Чаевые", TransactionType.INCOME, "payments", "#8C6621", 0.0),
     )
 }

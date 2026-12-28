@@ -58,17 +58,25 @@ fun TransactionsScreen(
     var filterType by remember { mutableStateOf<TransactionType?>(null) }
     var selectedCategoryName by remember { mutableStateOf<String?>(null) }
 
-    val catMap = remember(categories) { categories.associateBy { it.name.lowercase() } }
+    val catMap = remember(categories) {
+        categories.flatMap { cat -> listOf(cat.id to cat, cat.name.lowercase() to cat) }.toMap()
+    }
 
-    val filtered = remember(transactions, searchQuery, filterType, selectedCategoryName) {
+    val filtered = remember(transactions, searchQuery, filterType, selectedCategoryName, currencySymbol) {
         transactions.filter { tx ->
             val matchType = filterType == null || tx.txType == filterType
             val matchCat = selectedCategoryName == null || tx.categoryName.equals(selectedCategoryName, ignoreCase = true)
             val q = searchQuery.trim().lowercase()
+            val typeLabel = if (tx.txType == TransactionType.INCOME) "доход" else "расход"
+            val dateLabel = FormatUtils.dateLabel(tx.dateEpochDay)
+            val amountText = FormatUtils.money(tx.amount, currencySymbol)
             val matchQuery = q.isEmpty() ||
                 tx.categoryName.lowercase().contains(q) ||
                 tx.note.lowercase().contains(q) ||
-                tx.amount.toString().contains(q)
+                tx.amount.toString().contains(q) ||
+                amountText.lowercase().contains(q) ||
+                dateLabel.lowercase().contains(q) ||
+                typeLabel.contains(q)
             matchType && matchCat && matchQuery
         }
     }
@@ -98,7 +106,7 @@ fun TransactionsScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Поиск по разделу, комментарию или сумме") },
+                    placeholder = { Text("Поиск по разделу, комментарию, дате или сумме") },
                     leadingIcon = { Icon(Icons.Rounded.Search, null) },
                     trailingIcon = if (searchQuery.isNotEmpty()) {
                         {
@@ -209,7 +217,7 @@ fun TransactionsScreen(
                     items(dayItems, key = { it.id }) { tx ->
                         TransactionRow(
                             item = tx,
-                            category = catMap[tx.categoryName.lowercase()],
+                            category = catMap[tx.categoryId] ?: catMap[tx.categoryName.lowercase()],
                             currencySymbol = currencySymbol,
                             onClick = { onEditTransaction(tx) },
                         )

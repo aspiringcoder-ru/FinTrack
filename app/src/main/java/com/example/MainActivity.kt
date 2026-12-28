@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Home
@@ -21,10 +19,8 @@ import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -282,21 +278,6 @@ private fun AuthenticatedMainShell(
         Scaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbarHostState) },
-            floatingActionButton = {
-                if (subScreen == SettingsSubScreen.NONE) {
-                    FloatingActionButton(
-                        onClick = { showVoiceSheet = true },
-                        shape = CircleShape,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier
-                            .size(58.dp)
-                            .testTag("fab_voice_entry"),
-                    ) {
-                        Icon(Icons.Rounded.Mic, contentDescription = "Голосовой ввод", modifier = Modifier.size(26.dp))
-                    }
-                }
-            },
             bottomBar = {
                 if (!useNavRail && subScreen == SettingsSubScreen.NONE) {
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -417,6 +398,7 @@ private fun AuthenticatedMainShell(
                                             currencySymbol = currency.symbol,
                                             sheetsConnected = sheetsConnected,
                                             onVoiceClick = { showVoiceSheet = true },
+                                            onSearchClick = { currentTab = MainTab.TRANSACTIONS },
                                             onAddClick = { type ->
                                                 editingTransaction = null
                                                 addInitialType = type

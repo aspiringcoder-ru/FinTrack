@@ -46,9 +46,10 @@ object GoogleSheetsAuthHelper {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            val details = e.localizedMessage
+            val hint = "Проверьте, что Google Sheets API включён в Google Cloud, scope https://www.googleapis.com/auth/spreadsheets добавлен в OAuth consent screen, а аккаунт — в Test users (если приложение в Testing)."
             SheetsAuthOutcome.Error(
-                e.localizedMessage
-                    ?: "Ошибка авторизации Google Sheets. Убедитесь, что Google Sheets API включён."
+                if (details.isNullOrBlank()) hint else "$details\n\n$hint"
             )
         }
     }

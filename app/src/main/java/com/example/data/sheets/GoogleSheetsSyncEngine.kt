@@ -479,7 +479,7 @@ class GoogleSheetsSyncEngine(
 
     private fun friendlyHttpError(e: HttpException): String = when (e.code()) {
         401 -> "Сессия Google Sheets истекла. Нажмите «Подключить Google» снова."
-        403 -> "Нет доступа к таблице. Проверьте, что Google Sheets API включён и у аккаунта есть права редактирования."
+        403 -> "Нет доступа к Google Таблицам (403). Проверьте: Google Sheets API включён в Google Cloud; в OAuth consent screen добавлен scope spreadsheets; ваш аккаунт добавлен в Test users (если приложение в Testing)."
         404 -> "Таблица не найдена. Проверьте ID или ссылку на документ."
         429 -> "Превышен лимит запросов Google Sheets API. Повторите через минуту."
         else -> "Ошибка Google Sheets API (${e.code()})."
