@@ -64,10 +64,8 @@ fun DashboardScreen(
     categories: List<CategoryItem>,
     currencySymbol: String,
     onVoiceClick: () -> Unit,
-    onSearchClick: () -> Unit,
     onAddClick: (TransactionType) -> Unit,
     onSyncClick: () -> Unit,
-    onSeeAllTransactions: () -> Unit,
     onSeeAnalytics: () -> Unit,
     onEditTransaction: (TransactionItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -236,26 +234,10 @@ fun DashboardScreen(
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Последние операции",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    if (recentTransactions.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            TextButton(onClick = onSearchClick) {
-                                Text("Поиск")
-                            }
-                            TextButton(onClick = onSeeAllTransactions) {
-                                Text("Все")
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = "Последние операции",
+                    style = MaterialTheme.typography.titleLarge,
+                )
             }
 
             if (recentTransactions.isEmpty()) {

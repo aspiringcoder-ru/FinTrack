@@ -392,7 +392,6 @@ private fun AuthenticatedMainShell(
                                             categories = categories,
                                             currencySymbol = currency.symbol,
                                             onVoiceClick = { showVoiceSheet = true },
-                                            onSearchClick = { currentTab = MainTab.TRANSACTIONS },
                                             onAddClick = { type ->
                                                 editingTransaction = null
                                                 addInitialType = type
@@ -402,7 +401,6 @@ private fun AuthenticatedMainShell(
                                                 currentTab = MainTab.SETTINGS
                                                 subScreen = SettingsSubScreen.SHEETS
                                             },
-                                            onSeeAllTransactions = { currentTab = MainTab.TRANSACTIONS },
                                             onSeeAnalytics = { currentTab = MainTab.ANALYTICS },
                                             onEditTransaction = { tx ->
                                                 editingTransaction = tx
