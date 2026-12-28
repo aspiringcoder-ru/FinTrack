@@ -205,7 +205,7 @@ object RussianVoiceParser {
             .replace("евро", " ")
 
         // Digit pattern with optional space separators & multiplier ("2.5к", "15 тыс", "1 250,50")
-        val digitPattern = Regex("""(\d{1,3}(?:[\s\u00A0]\d{3})+|\d+(?:[.,]\d{1,2})?)\s*(к|k|тыс\.?|тысяч[аи]?|млн\.?|миллион[ао]в?)?""")
+        val digitPattern = Regex("""(\d{1,3}(?:[\s\u00A0]\d{3})+(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(к|k|тыс\.?|тысяч[аи]?|млн\.?|миллион[ао]в?)?""")
         val matches = digitPattern.findAll(normalized).toList()
         val chosen = matches.firstOrNull { m ->
             // Avoid matching day numbers in "3 дня назад" or "15.05"
@@ -215,7 +215,12 @@ object RussianVoiceParser {
             !isDateAgo && !isDotDate
         }
         if (chosen != null) {
-            val baseStr = chosen.groupValues[1].replace(" ", "").replace("\u00A0", "").replace(",", ".")
+            val rawBase = chosen.groupValues[1]
+            val baseStr = if (rawBase.matches(Regex("""\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?"""))) {
+                rawBase.replace(".", "").replace(",", ".")
+            } else {
+                rawBase.replace(" ", "").replace("\u00A0", "").replace(",", ".")
+            }
             val base = baseStr.toDoubleOrNull()
             val multStr = chosen.groupValues[2]
             val mult = when {
