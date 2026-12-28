@@ -214,16 +214,18 @@ fun SheetsBackupScreen(
                                 OutlinedButton(
                                     onClick = { onSaveSettings(urlInput.trim(), autoSyncInput) },
                                     shape = RoundedCornerShape(14.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("backup_save_button"),
                                 ) {
-                                    Text("Сохранить")
+                                    Text("Сохранить", maxLines = 1, softWrap = false)
                                 }
                                 Button(
                                     onClick = { onRunBackup(urlInput.trim()) },
                                     enabled = !isSyncing && scriptUrl,
                                     shape = RoundedCornerShape(14.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("backup_run_button"),
@@ -233,8 +235,8 @@ fun SheetsBackupScreen(
                                     } else {
                                         Icon(Icons.Rounded.CloudUpload, null, Modifier.size(16.dp))
                                     }
-                                    Spacer(modifier = Modifier.size(6.dp))
-                                    Text("Отправить")
+                                    Spacer(modifier = Modifier.size(4.dp))
+                                    Text("Отправить", maxLines = 1, softWrap = false)
                                 }
                             }
                         }

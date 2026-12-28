@@ -94,11 +94,6 @@ fun LegacyImportScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Text(
-                                text = "Зарплата → Заработная плата; Ремонт авто, Медицина, Лечение и кур → Сервис; Кулинария → Чаевые. Категории «Кредит за авто» и «Отдано в долг» будут созданы отдельно.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
                             Button(
                                 onClick = { filePicker.launch(arrayOf("*/*")) },
                                 enabled = !isImporting,

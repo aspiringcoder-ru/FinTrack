@@ -241,7 +241,7 @@ private fun AuthenticatedMainShell(
     val filteredTransactions by viewModel.filteredTransactions.collectAsStateWithLifecycle()
     val categories by viewModel.currentCategories.collectAsStateWithLifecycle()
     val periodSummary by viewModel.periodSummary.collectAsStateWithLifecycle()
-    val allTimeBalance by viewModel.allTimeBalance.collectAsStateWithLifecycle()
+    val allTimeSummary by viewModel.allTimeSummary.collectAsStateWithLifecycle()
     val reportsState by viewModel.reportsState.collectAsStateWithLifecycle()
     val syncConfigState by viewModel.syncConfigState.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
@@ -261,6 +261,7 @@ private fun AuthenticatedMainShell(
     }
 
     var currentTab by remember { mutableStateOf(MainTab.DASHBOARD) }
+    var dashboardAllTime by remember { mutableStateOf(true) }
     var subScreen by remember { mutableStateOf(SettingsSubScreen.NONE) }
     var showVoiceSheet by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
@@ -401,9 +402,14 @@ private fun AuthenticatedMainShell(
                                     MainTab.DASHBOARD -> {
                                         DashboardScreen(
                                             displayName = displayName,
-                                            allTimeBalance = allTimeBalance,
                                             period = selectedPeriod,
-                                            summary = periodSummary,
+                                            allTimeMode = dashboardAllTime,
+                                            onSelectAllTime = { dashboardAllTime = true },
+                                            onSelectPeriod = { p ->
+                                                dashboardAllTime = false
+                                                viewModel.selectPeriod(p)
+                                            },
+                                            summary = if (dashboardAllTime) allTimeSummary else periodSummary,
                                             recentTransactions = activeTransactions,
                                             categories = categories,
                                             currencySymbol = currency.symbol,

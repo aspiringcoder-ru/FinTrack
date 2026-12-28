@@ -131,29 +131,29 @@ fun AnalyticsScreen(
                 )
             }
 
-            // KPI Triad
+            // KPI cards
             item {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AnalyticsKpiCard(
                         label = "Доходы",
                         value = FormatUtils.money(summary.income, currencySymbol),
                         accent = semantic.income,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     AnalyticsKpiCard(
                         label = "Расходы",
                         value = FormatUtils.money(summary.expense, currencySymbol),
                         accent = semantic.expense,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     AnalyticsKpiCard(
                         label = "Баланс",
                         value = FormatUtils.money(summary.balance, currencySymbol, signed = true),
                         accent = if (summary.balance >= 0) semantic.income else semantic.expense,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -181,7 +181,7 @@ fun AnalyticsScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = "Структура расходов",
+                                text = "Расходы по категориям",
                                 style = MaterialTheme.typography.titleLarge,
                                 modifier = Modifier.align(Alignment.Start),
                             )
@@ -229,36 +229,64 @@ fun AnalyticsScreen(
                     }
                 }
 
-                // Income vs Expense Bar comparison (last 6 months)
-                if (monthlyPivot.isNotEmpty()) {
-                    val lastMonths = monthlyPivot.take(6).reversed()
-                    item {
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, semantic.cardBorder),
-                            modifier = Modifier.fillMaxWidth(),
+                // Income donut card
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, semantic.cardBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            Text(
+                                text = "Доходы по категориям",
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.align(Alignment.Start),
+                            )
+                            DonutChartCanvas(
+                                rows = categoryPivot,
+                                centerLabel = "Доходы",
+                                centerValue = FormatUtils.money(summary.income, currencySymbol),
+                                useIncome = true,
+                            )
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text("Доходы vs Расходы", style = MaterialTheme.typography.titleLarge)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        LegendDot(color = semantic.income, text = "Доход")
-                                        LegendDot(color = semantic.expense, text = "Расход")
+                                categoryPivot.filter { it.income > 0 }.take(6).forEach { row ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(10.dp)
+                                                .clip(CircleShape)
+                                                .background(CategoryCatalog.colorFor(row.categoryColorHex))
+                                        )
+                                        Text(
+                                            text = row.categoryName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            text = "${((row.income / summary.income.coerceAtLeast(1.0)) * 100).toInt()}%",
+                                            style = TableNumberStyle,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = FormatUtils.money(row.income, currencySymbol),
+                                            style = AmountListStyle,
+                                        )
                                     }
                                 }
-                                ComparisonBarChartCanvas(
-                                    labels = lastMonths.map { it.label.take(3) },
-                                    incomes = lastMonths.map { it.income },
-                                    expenses = lastMonths.map { it.expense },
-                                )
                             }
                         }
                     }

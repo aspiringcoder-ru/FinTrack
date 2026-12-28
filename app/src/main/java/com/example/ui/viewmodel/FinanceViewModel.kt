@@ -227,6 +227,24 @@ class FinanceViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PeriodSummary())
 
+    val allTimeSummary: StateFlow<PeriodSummary> = combine(
+        activeTransactions,
+        currentCategories,
+    ) { allActive, categories ->
+        val income = allActive.filter { it.txType == TransactionType.INCOME }.sumOf { it.amount }
+        val expense = allActive.filter { it.txType == TransactionType.EXPENSE }.sumOf { it.amount }
+        val pending = allActive.count { it.status == SyncStatus.PENDING }
+        val catRows = buildCategoryPivot(allActive, categories)
+        PeriodSummary(
+            income = income,
+            expense = expense,
+            balance = income - expense,
+            totalCount = allActive.size,
+            topExpenses = catRows.filter { it.expense > 0.0 }.sortedByDescending { it.expense },
+            pendingSyncCount = pending,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PeriodSummary())
+
     val allTimeBalance: StateFlow<Double> = activeTransactions
         .map { list ->
             val inc = list.filter { it.txType == TransactionType.INCOME }.sumOf { it.amount }

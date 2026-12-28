@@ -138,7 +138,8 @@ object FormatUtils {
 
 @Composable
 fun BalanceHeroCard(
-    allTimeBalance: Double,
+    balance: Double,
+    title: String,
     periodLabel: String,
     periodIncome: Double,
     periodExpense: Double,
@@ -182,7 +183,7 @@ fun BalanceHeroCard(
 
         Column(modifier = Modifier.padding(22.dp)) {
             Text(
-                text = "Общий баланс",
+                text = title,
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White.copy(alpha = 0.72f),
             )
@@ -190,7 +191,7 @@ fun BalanceHeroCard(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = FormatUtils.money(allTimeBalance, currencySymbol),
+                text = FormatUtils.money(balance, currencySymbol),
                 style = AmountDisplayStyle,
                 color = Color.White,
                 maxLines = 1,
@@ -485,9 +486,10 @@ fun DonutChartCanvas(
     centerLabel: String,
     centerValue: String,
     modifier: Modifier = Modifier,
+    useIncome: Boolean = false,
 ) {
-    val active = rows.filter { it.expense > 0.0 }
-    val total = active.sumOf { it.expense }.coerceAtLeast(1.0)
+    val active = rows.filter { if (useIncome) it.income > 0.0 else it.expense > 0.0 }
+    val total = active.sumOf { if (useIncome) it.income else it.expense }.coerceAtLeast(1.0)
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
 
     Box(
@@ -513,7 +515,8 @@ fun DonutChartCanvas(
             } else {
                 var startAngle = -90f
                 active.forEach { row ->
-                    val sweep = (row.expense / total * 360.0).toFloat()
+                    val value = if (useIncome) row.income else row.expense
+                    val sweep = (value / total * 360.0).toFloat()
                     val gap = if (active.size > 1) 3f else 0f
                     drawArc(
                         color = CategoryCatalog.colorFor(row.categoryColorHex),

@@ -3,6 +3,8 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,8 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -57,8 +61,10 @@ import com.example.ui.viewmodel.PeriodSummary
 @Composable
 fun DashboardScreen(
     displayName: String?,
-    allTimeBalance: Double,
     period: ReportPeriod,
+    allTimeMode: Boolean,
+    onSelectAllTime: () -> Unit,
+    onSelectPeriod: (ReportPeriod) -> Unit,
     summary: PeriodSummary,
     recentTransactions: List<TransactionItem>,
     categories: List<CategoryItem>,
@@ -85,31 +91,57 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (!displayName.isNullOrBlank()) "Привет, ${displayName.substringBefore(" ")}" else "FinTrack",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = if (allTimeMode) "Сводка за всё время" else "Сводка за ${periodAccusative(period)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            item {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column {
-                        Text(
-                            text = if (!displayName.isNullOrBlank()) "Привет, ${displayName.substringBefore(" ")}" else "FinTrack",
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Text(
-                            text = "Сводка за ${period.labelRu.lowercase()}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    FilterChip(
+                        selected = allTimeMode,
+                        onClick = onSelectAllTime,
+                        label = { Text("Общий") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        shape = RoundedCornerShape(50),
+                    )
+                    listOf(ReportPeriod.DAY, ReportPeriod.WEEK, ReportPeriod.MONTH, ReportPeriod.YEAR).forEach { p ->
+                        FilterChip(
+                            selected = !allTimeMode && period == p,
+                            onClick = { onSelectPeriod(p) },
+                            label = { Text(p.labelRu) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                            shape = RoundedCornerShape(50),
                         )
                     }
-
                 }
             }
 
             item {
                 BalanceHeroCard(
-                    allTimeBalance = allTimeBalance,
-                    periodLabel = period.labelRu,
+                    balance = summary.balance,
+                    title = if (allTimeMode) "Общий баланс" else "Баланс за ${periodAccusative(period)}",
+                    periodLabel = if (allTimeMode) "Всё время" else period.labelRu,
                     periodIncome = summary.income,
                     periodExpense = summary.expense,
                     currencySymbol = currencySymbol,
@@ -149,7 +181,7 @@ fun DashboardScreen(
                         modifier = Modifier.weight(1f),
                     )
                     QuickActionTile(
-                        label = "Sheets",
+                        label = "Таблица",
                         icon = Icons.Rounded.Sync,
                         tint = semantic.sync,
                         container = semantic.sync.copy(alpha = 0.13f),
@@ -301,6 +333,14 @@ fun DashboardScreen(
             item { Spacer(modifier = Modifier.height(84.dp)) }
         }
     }
+}
+
+private fun periodAccusative(period: ReportPeriod): String = when (period) {
+    ReportPeriod.DAY -> "день"
+    ReportPeriod.WEEK -> "неделю"
+    ReportPeriod.MONTH -> "месяц"
+    ReportPeriod.YEAR -> "год"
+    ReportPeriod.CUSTOM -> "выбранный период"
 }
 
 @Composable
