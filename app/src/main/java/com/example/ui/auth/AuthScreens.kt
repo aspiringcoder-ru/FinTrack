@@ -258,7 +258,7 @@ fun AuthWelcomeScreen(
                 ) {
                     AsyncImage(
                         model = R.drawable.img_auth_hero_1798444348313,
-                        contentDescription = "ФинТрек — современный учёт финансов",
+                        contentDescription = "FinTrack — современный учёт финансов",
                         placeholder = previewPainter,
                         error = previewPainter,
                         contentScale = ContentScale.Crop,
@@ -270,12 +270,12 @@ fun AuthWelcomeScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "ФинТрек",
+                        text = "FinTrack",
                         style = MaterialTheme.typography.displayLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = "Личный учёт доходов и расходов с голосовым вводом, сводными таблицами и синхронизацией с Google Таблицами.",
+                        text = "Личный учёт доходов и расходов с голосовым вводом, сводными таблицами и резервной копией в Google Таблицу.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -468,7 +468,7 @@ fun AppLockScreen(
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("ФинТрек", style = MaterialTheme.typography.headlineLarge)
+                Text("FinTrack", style = MaterialTheme.typography.headlineLarge)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (settings.mode == LockMode.PIN) "Введите PIN-код" else "Введите пароль",

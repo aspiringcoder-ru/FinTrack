@@ -92,7 +92,7 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Text(
-                            text = if (!displayName.isNullOrBlank()) "Привет, ${displayName.substringBefore(" ")}" else "ФинТрек",
+                            text = if (!displayName.isNullOrBlank()) "Привет, ${displayName.substringBefore(" ")}" else "FinTrack",
                             style = MaterialTheme.typography.headlineLarge,
                             color = MaterialTheme.colorScheme.onBackground,
                         )

@@ -114,7 +114,7 @@ class AppLockManager(context: Context) {
 
     fun showBiometricPrompt(
         activity: FragmentActivity,
-        title: String = "Вход в ФинТрек",
+        title: String = "Вход в FinTrack",
         subtitle: String = "Приложите отпечаток пальца для доступа",
         onSuccess: () -> Unit,
         onError: (String) -> Unit,

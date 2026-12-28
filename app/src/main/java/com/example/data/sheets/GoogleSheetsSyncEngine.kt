@@ -59,7 +59,7 @@ class GoogleSheetsSyncEngine(
     ): Result<Pair<String, String>> {
         return try {
             val bearer = "Bearer $accessToken"
-            val cleanTitle = title.trim().ifEmpty { "ФинТрек — Учёт финансов" }
+            val cleanTitle = title.trim().ifEmpty { "FinTrack — Учёт финансов" }
             val cleanTab = tabName.trim().ifEmpty { "Операции" }
             val created = api.createSpreadsheet(
                 bearerToken = bearer,
@@ -447,7 +447,7 @@ class GoogleSheetsSyncEngine(
         val balance = totalIncome - totalExpense
 
         val result = mutableListOf<List<String>>()
-        result += listOf("ФинТрек — Сводный отчёт", "Валюта: $symbol")
+        result += listOf("FinTrack — Сводный отчёт", "Валюта: $symbol")
         result += listOf("Обновлено", LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")))
         result += listOf("")
         result += listOf("Показатель", "Сумма")

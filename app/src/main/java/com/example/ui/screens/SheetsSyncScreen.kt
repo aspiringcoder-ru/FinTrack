@@ -311,7 +311,7 @@ fun SheetsSyncScreen(
                                 }
                                 Button(
                                     onClick = {
-                                        onCreateSpreadsheet("ФинТрек — Учёт финансов", tabNameInput)
+                                        onCreateSpreadsheet("FinTrack — Учёт финансов", tabNameInput)
                                     },
                                     enabled = isAuthorized && !isSyncing,
                                     shape = RoundedCornerShape(14.dp),

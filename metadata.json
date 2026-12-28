@@ -1,5 +1,5 @@
 {
-  "name": "ФинТрек",
+  "name": "FinTrack",
   "description": "Учёт доходов и расходов с голосовым вводом, синхронизацией с Google Таблицами, сводными таблицами, биометрической защитой и уведомлениями об отчётах.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

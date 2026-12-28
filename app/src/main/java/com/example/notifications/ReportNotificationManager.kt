@@ -180,7 +180,7 @@ object ReportNotificationManager {
 
     internal fun readCachedSummary(context: Context): Pair<String, String> {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val title = prefs.getString(KEY_LATEST_TITLE, "ФинТрек — Финансовый отчёт") ?: "ФинТрек — Финансовый отчёт"
+        val title = prefs.getString(KEY_LATEST_TITLE, "FinTrack — Финансовый отчёт") ?: "FinTrack — Финансовый отчёт"
         val body = prefs.getString(KEY_LATEST_BODY, "Откройте приложение, чтобы посмотреть актуальную сводку доходов и расходов.")
             ?: "Откройте приложение, чтобы посмотреть актуальную сводку доходов и расходов."
         return title to body
