@@ -6,7 +6,7 @@
 
 Последний APK: [Releases](https://github.com/aspiringcoder-ru/FinTrack/releases/latest).
 
-> APK собирается как debug-сборка и подписывается постоянным ключом. Если установлена версия с другим ключом подписи, удалите её перед установкой.
+> APK собирается как release-вариант без отладочного флага и подписывается постоянным ключом проекта, совместимым с версиями 1.0–1.3. Если установлена версия с другим ключом подписи, удалите её перед установкой.
 
 ## Возможности
 
@@ -46,10 +46,11 @@
 gradle :app:assembleDebug
 ```
 
-CI: workflow **Build Android APK** запускается вручную из вкладки Actions. Для подписи используется GitHub Secret `DEBUG_KEYSTORE_BASE64`.
+CI: workflow **Build Android APK** запускается вручную из вкладки Actions и собирает вариант `releaseHardened` (release без `android:debuggable`). Для подписи используется GitHub Secret `DEBUG_KEYSTORE_BASE64`.
 
 ## Релизы
 
+- [v1.4](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.4) — release-сборка без отладочного флага, защита данных от backup, приватные уведомления, очистка кэша при выходе, усиленный PIN/пароль.
 - [v1.3](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.3) — запоминаемый период на главной, независимый от раздела «Сводка».
 - [v1.2](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.2) — выбор периода на главной, круговые графики доходов и расходов, исправления интерфейса.
 - [v1.1](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.1) — импорт старой базы `mmDB-backup.db` и переименование в FinTrack.
