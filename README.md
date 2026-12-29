@@ -43,7 +43,11 @@
 ## Сборка
 
 ```bash
+# локальная отладочная сборка
 gradle :app:assembleDebug
+
+# релизная сборка без отладочного флага
+gradle :app:assembleReleaseHardened
 ```
 
 CI: workflow **Build Android APK** запускается вручную из вкладки Actions и собирает вариант `releaseHardened` (release без `android:debuggable`). Для подписи используется GitHub Secret `DEBUG_KEYSTORE_BASE64`.
