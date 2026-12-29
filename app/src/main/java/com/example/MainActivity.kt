@@ -457,7 +457,6 @@ private fun AuthenticatedMainShell(
                                     }
                                     MainTab.SETTINGS -> {
                                         SettingsHubScreen(
-                                            userEmail = userEmail,
                                             currency = currency,
                                             themeMode = themeMode,
                                             categoriesCount = categories.size,

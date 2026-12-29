@@ -45,7 +45,6 @@ import com.example.ui.theme.FinTrekColors
 
 @Composable
 fun SettingsHubScreen(
-    userEmail: String?,
     currency: CurrencyOption,
     themeMode: ThemeMode,
     categoriesCount: Int,
@@ -72,16 +71,7 @@ fun SettingsHubScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Column {
-                    Text("Настройки и разделы", style = MaterialTheme.typography.headlineLarge)
-                    if (!userEmail.isNullOrBlank()) {
-                        Text(
-                            text = userEmail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                Text("Настройки и разделы", style = MaterialTheme.typography.headlineLarge)
             }
 
             item {
