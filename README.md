@@ -50,6 +50,7 @@ CI: workflow **Build Android APK** запускается вручную из в
 
 ## Релизы
 
+- [v1.3](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.3) — запоминаемый период на главной, независимый от раздела «Сводка».
 - [v1.2](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.2) — выбор периода на главной, круговые графики доходов и расходов, исправления интерфейса.
 - [v1.1](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.1) — импорт старой базы `mmDB-backup.db` и переименование в FinTrack.
 - [v1.0](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.0) — первый релиз.
