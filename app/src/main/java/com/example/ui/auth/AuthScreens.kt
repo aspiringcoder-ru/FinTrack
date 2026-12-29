@@ -88,6 +88,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Co
 import com.google.firebase.Firebase
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -191,6 +192,7 @@ fun onGoogleSignInClicked(
 }
 
 fun signOutSafely(
+    context: Context,
     credentialManager: CredentialManager,
     scope: CoroutineScope,
     onComplete: () -> Unit = {},
@@ -203,6 +205,12 @@ fun signOutSafely(
                 Log.w("Auth", "Failed to clear credential state: ${e.message}")
             } finally {
                 Firebase.auth.signOut()
+                try {
+                    val databaseId = context.getString(R.string.firestore_database_id)
+                    FirebaseFirestore.getInstance(databaseId).clearPersistence().await()
+                } catch (e: Exception) {
+                    Log.w("Auth", "Failed to clear Firestore cache: ${e.message}")
+                }
                 onComplete()
             }
         }

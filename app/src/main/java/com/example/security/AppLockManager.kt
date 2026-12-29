@@ -43,10 +43,11 @@ class AppLockManager(context: Context) {
     fun saveSecret(secret: String, mode: LockMode) {
         val salt = ByteArray(16)
         SecureRandom().nextBytes(salt)
-        val hash = deriveKey(secret, salt)
+        val hash = deriveKey(secret, salt, ITERATIONS)
         prefs.edit()
             .putString(KEY_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString(KEY_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
+            .putInt(KEY_ITERATIONS, ITERATIONS)
             .putString(KEY_MODE, mode.name)
             .putBoolean(KEY_ENABLED, true)
             .putInt(KEY_FAILED_ATTEMPTS, 0)
@@ -63,7 +64,8 @@ class AppLockManager(context: Context) {
         val hashB64 = prefs.getString(KEY_HASH, null) ?: return false
         val salt = Base64.decode(saltB64, Base64.NO_WRAP)
         val expected = Base64.decode(hashB64, Base64.NO_WRAP)
-        val actual = deriveKey(secret, salt)
+        val iterations = prefs.getInt(KEY_ITERATIONS, LEGACY_ITERATIONS).coerceAtLeast(LEGACY_ITERATIONS)
+        val actual = deriveKey(secret, salt, iterations)
         val ok = MessageDigest.isEqual(expected, actual)
 
         if (ok) {
@@ -71,6 +73,9 @@ class AppLockManager(context: Context) {
                 .putInt(KEY_FAILED_ATTEMPTS, 0)
                 .putLong(KEY_LOCKOUT_UNTIL, 0L)
                 .apply()
+            if (iterations < ITERATIONS) {
+                saveSecret(secret, loadSettings().mode)
+            }
         } else {
             val attempts = prefs.getInt(KEY_FAILED_ATTEMPTS, 0) + 1
             val newLockout = if (attempts >= MAX_ATTEMPTS) now + LOCKOUT_MS else 0L
@@ -98,6 +103,7 @@ class AppLockManager(context: Context) {
         prefs.edit()
             .remove(KEY_HASH)
             .remove(KEY_SALT)
+            .remove(KEY_ITERATIONS)
             .putBoolean(KEY_ENABLED, false)
             .putBoolean(KEY_BIOMETRIC, false)
             .putInt(KEY_FAILED_ATTEMPTS, 0)
@@ -163,8 +169,8 @@ class AppLockManager(context: Context) {
         prompt.authenticate(promptInfo)
     }
 
-    private fun deriveKey(secret: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(secret.toCharArray(), salt, ITERATIONS, KEY_LENGTH_BITS)
+    private fun deriveKey(secret: String, salt: ByteArray, iterations: Int): ByteArray {
+        val spec = PBEKeySpec(secret.toCharArray(), salt, iterations, KEY_LENGTH_BITS)
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
         return factory.generateSecret(spec).encoded
     }
@@ -176,10 +182,12 @@ class AppLockManager(context: Context) {
         private const val KEY_MODE = "lock_mode"
         private const val KEY_SALT = "secret_salt"
         private const val KEY_HASH = "secret_hash"
+        private const val KEY_ITERATIONS = "secret_iterations"
         private const val KEY_TIMEOUT = "lock_timeout_sec"
         private const val KEY_FAILED_ATTEMPTS = "failed_attempts"
         private const val KEY_LOCKOUT_UNTIL = "lockout_until"
-        private const val ITERATIONS = 12000
+        private const val LEGACY_ITERATIONS = 12_000
+        private const val ITERATIONS = 120_000
         private const val KEY_LENGTH_BITS = 256
         private const val MAX_ATTEMPTS = 5
         private const val LOCKOUT_MS = 30_000L

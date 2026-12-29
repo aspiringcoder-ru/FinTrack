@@ -394,7 +394,7 @@ private fun AuthenticatedMainShell(
                                     userEmail = userEmail,
                                     onLockSettingsChanged = onLockSettingsChanged,
                                     onSignOut = {
-                                        signOutSafely(credentialManager, scope)
+                                        signOutSafely(context, credentialManager, scope)
                                     },
                                     onBack = { subScreen = SettingsSubScreen.NONE },
                                 )

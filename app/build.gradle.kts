@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.fintrek.ruxkpz"
     minSdk = 24
     targetSdk = 37
-    versionCode = 4
-    versionName = "1.3"
+    versionCode = 5
+    versionName = "1.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -53,6 +53,14 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+    }
+
+    // Release variant without android:debuggable, signed with the existing permanent key so
+    // installed 1.x builds can update and Firebase Google Sign-In keeps working.
+    create("releaseHardened") {
+      initWith(getByName("release"))
+      signingConfig = signingConfigs.getByName("debugConfig")
+      isDebuggable = false
     }
   }
   compileOptions {
