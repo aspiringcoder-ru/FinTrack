@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.CategoryCatalog
 import com.example.data.model.CategoryItem
-import com.example.data.model.ReportPeriod
+import com.example.data.model.DashboardPeriod
 import com.example.data.model.TransactionItem
 import com.example.data.model.TransactionType
 import com.example.ui.components.BalanceHeroCard
@@ -61,10 +61,8 @@ import com.example.ui.viewmodel.PeriodSummary
 @Composable
 fun DashboardScreen(
     displayName: String?,
-    period: ReportPeriod,
-    allTimeMode: Boolean,
-    onSelectAllTime: () -> Unit,
-    onSelectPeriod: (ReportPeriod) -> Unit,
+    period: DashboardPeriod,
+    onSelectPeriod: (DashboardPeriod) -> Unit,
     summary: PeriodSummary,
     recentTransactions: List<TransactionItem>,
     categories: List<CategoryItem>,
@@ -98,7 +96,7 @@ fun DashboardScreen(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = if (allTimeMode) "Сводка за всё время" else "Сводка за ${periodAccusative(period)}",
+                        text = if (period == DashboardPeriod.ALL) "Сводка за всё время" else "Сводка за ${periodAccusative(period)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -112,19 +110,9 @@ fun DashboardScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(
-                        selected = allTimeMode,
-                        onClick = onSelectAllTime,
-                        label = { Text("Общий") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                        shape = RoundedCornerShape(50),
-                    )
-                    listOf(ReportPeriod.DAY, ReportPeriod.WEEK, ReportPeriod.MONTH, ReportPeriod.YEAR).forEach { p ->
+                    DashboardPeriod.entries.forEach { p ->
                         FilterChip(
-                            selected = !allTimeMode && period == p,
+                            selected = period == p,
                             onClick = { onSelectPeriod(p) },
                             label = { Text(p.labelRu) },
                             colors = FilterChipDefaults.filterChipColors(
@@ -140,8 +128,8 @@ fun DashboardScreen(
             item {
                 BalanceHeroCard(
                     balance = summary.balance,
-                    title = if (allTimeMode) "Общий баланс" else "Баланс за ${periodAccusative(period)}",
-                    periodLabel = if (allTimeMode) "Всё время" else period.labelRu,
+                    title = if (period == DashboardPeriod.ALL) "Общий баланс" else "Баланс за ${periodAccusative(period)}",
+                    periodLabel = if (period == DashboardPeriod.ALL) "Всё время" else period.labelRu,
                     periodIncome = summary.income,
                     periodExpense = summary.expense,
                     currencySymbol = currencySymbol,
@@ -335,12 +323,12 @@ fun DashboardScreen(
     }
 }
 
-private fun periodAccusative(period: ReportPeriod): String = when (period) {
-    ReportPeriod.DAY -> "день"
-    ReportPeriod.WEEK -> "неделю"
-    ReportPeriod.MONTH -> "месяц"
-    ReportPeriod.YEAR -> "год"
-    ReportPeriod.CUSTOM -> "выбранный период"
+private fun periodAccusative(period: DashboardPeriod): String = when (period) {
+    DashboardPeriod.ALL -> "всё время"
+    DashboardPeriod.DAY -> "день"
+    DashboardPeriod.WEEK -> "неделю"
+    DashboardPeriod.MONTH -> "месяц"
+    DashboardPeriod.YEAR -> "год"
 }
 
 @Composable

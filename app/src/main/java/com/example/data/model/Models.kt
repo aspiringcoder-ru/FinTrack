@@ -77,6 +77,19 @@ enum class ReportPeriod(val labelRu: String) {
     }
 }
 
+enum class DashboardPeriod(val labelRu: String) {
+    ALL("Общий"),
+    DAY("День"),
+    WEEK("Неделя"),
+    MONTH("Месяц"),
+    YEAR("Год");
+
+    companion object {
+        fun safeValueOf(raw: String?): DashboardPeriod =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: ALL
+    }
+}
+
 enum class ThemeMode(val labelRu: String) {
     SYSTEM("Системная"),
     LIGHT("Светлая"),

@@ -13,6 +13,7 @@ import com.example.data.model.CategoryItem
 import com.example.data.model.CategoryPreset
 import com.example.data.model.ConflictStrategy
 import com.example.data.model.CurrencyOption
+import com.example.data.model.DashboardPeriod
 import com.example.data.model.EntrySource
 import com.example.data.model.ReportPeriod
 import com.example.data.model.ReportSchedule
@@ -28,6 +29,7 @@ import com.example.data.sheets.GoogleSheetsSyncEngine
 import com.example.data.sheets.SyncDirection
 import com.example.data.sheets.SyncReport
 import com.example.notifications.ReportNotificationManager
+import com.example.security.DashboardPeriodStore
 import com.example.voice.QueryKind
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -109,6 +111,7 @@ class FinanceViewModel(
     private val repository: FinanceRepository,
     private val syncEngine: GoogleSheetsSyncEngine,
     private val backupEngine: GoogleSheetsBackupEngine,
+    private val dashboardPeriodStore: DashboardPeriodStore,
     private val currentUserId: String,
     private val initialDisplayName: String?,
 ) : ViewModel() {
@@ -118,6 +121,9 @@ class FinanceViewModel(
 
     private val _selectedPeriod = MutableStateFlow(ReportPeriod.MONTH)
     val selectedPeriod: StateFlow<ReportPeriod> = _selectedPeriod.asStateFlow()
+
+    private val _dashboardPeriod = MutableStateFlow(dashboardPeriodStore.load())
+    val dashboardPeriod: StateFlow<DashboardPeriod> = _dashboardPeriod.asStateFlow()
 
     private val _customRange = MutableStateFlow(
         DateRangeDays(
@@ -227,19 +233,33 @@ class FinanceViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PeriodSummary())
 
-    val allTimeSummary: StateFlow<PeriodSummary> = combine(
+    val dashboardSummary: StateFlow<PeriodSummary> = combine(
         activeTransactions,
         currentCategories,
-    ) { allActive, categories ->
-        val income = allActive.filter { it.txType == TransactionType.INCOME }.sumOf { it.amount }
-        val expense = allActive.filter { it.txType == TransactionType.EXPENSE }.sumOf { it.amount }
+        _dashboardPeriod,
+    ) { allActive, categories, selectedDashboardPeriod ->
+        val scoped = if (selectedDashboardPeriod == DashboardPeriod.ALL) {
+            allActive
+        } else {
+            val reportPeriod = when (selectedDashboardPeriod) {
+                DashboardPeriod.DAY -> ReportPeriod.DAY
+                DashboardPeriod.WEEK -> ReportPeriod.WEEK
+                DashboardPeriod.MONTH -> ReportPeriod.MONTH
+                DashboardPeriod.YEAR -> ReportPeriod.YEAR
+                DashboardPeriod.ALL -> ReportPeriod.MONTH
+            }
+            val range = resolveDateRange(reportPeriod)
+            allActive.filter { it.dateEpochDay in range.startDay..range.endDay }
+        }
+        val income = scoped.filter { it.txType == TransactionType.INCOME }.sumOf { it.amount }
+        val expense = scoped.filter { it.txType == TransactionType.EXPENSE }.sumOf { it.amount }
         val pending = allActive.count { it.status == SyncStatus.PENDING }
-        val catRows = buildCategoryPivot(allActive, categories)
+        val catRows = buildCategoryPivot(scoped, categories)
         PeriodSummary(
             income = income,
             expense = expense,
             balance = income - expense,
-            totalCount = allActive.size,
+            totalCount = scoped.size,
             topExpenses = catRows.filter { it.expense > 0.0 }.sortedByDescending { it.expense },
             pendingSyncCount = pending,
         )
@@ -275,6 +295,11 @@ class FinanceViewModel(
 
     fun selectPeriod(period: ReportPeriod) {
         _selectedPeriod.value = period
+    }
+
+    fun selectDashboardPeriod(period: DashboardPeriod) {
+        _dashboardPeriod.value = period
+        dashboardPeriodStore.save(period)
     }
 
     fun setCustomDateRange(startDay: Long, endDay: Long) {

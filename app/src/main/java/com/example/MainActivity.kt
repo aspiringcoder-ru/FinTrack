@@ -65,6 +65,7 @@ import com.example.data.sheets.GoogleSheetsBackupEngine
 import com.example.data.sheets.GoogleSheetsSyncEngine
 import com.example.notifications.ReportNotificationManager
 import com.example.security.AppLockManager
+import com.example.security.DashboardPeriodStore
 import com.example.ui.auth.AppLockScreen
 import com.example.ui.auth.AuthWelcomeScreen
 import com.example.ui.auth.signOutSafely
@@ -228,7 +229,8 @@ private fun AuthenticatedMainShell(
                 val repo = FinanceRepository(db)
                 val syncEngine = GoogleSheetsSyncEngine(repository = repo)
                 val backupEngine = GoogleSheetsBackupEngine()
-                FinanceViewModel(repo, syncEngine, backupEngine, currentUserId, displayName)
+                val dashboardPeriodStore = DashboardPeriodStore(app)
+                FinanceViewModel(repo, syncEngine, backupEngine, dashboardPeriodStore, currentUserId, displayName)
             }
         }
     )
@@ -241,7 +243,8 @@ private fun AuthenticatedMainShell(
     val filteredTransactions by viewModel.filteredTransactions.collectAsStateWithLifecycle()
     val categories by viewModel.currentCategories.collectAsStateWithLifecycle()
     val periodSummary by viewModel.periodSummary.collectAsStateWithLifecycle()
-    val allTimeSummary by viewModel.allTimeSummary.collectAsStateWithLifecycle()
+    val dashboardPeriod by viewModel.dashboardPeriod.collectAsStateWithLifecycle()
+    val dashboardSummary by viewModel.dashboardSummary.collectAsStateWithLifecycle()
     val reportsState by viewModel.reportsState.collectAsStateWithLifecycle()
     val syncConfigState by viewModel.syncConfigState.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
@@ -261,7 +264,6 @@ private fun AuthenticatedMainShell(
     }
 
     var currentTab by remember { mutableStateOf(MainTab.DASHBOARD) }
-    var dashboardAllTime by remember { mutableStateOf(true) }
     var subScreen by remember { mutableStateOf(SettingsSubScreen.NONE) }
     var showVoiceSheet by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
@@ -402,14 +404,9 @@ private fun AuthenticatedMainShell(
                                     MainTab.DASHBOARD -> {
                                         DashboardScreen(
                                             displayName = displayName,
-                                            period = selectedPeriod,
-                                            allTimeMode = dashboardAllTime,
-                                            onSelectAllTime = { dashboardAllTime = true },
-                                            onSelectPeriod = { p ->
-                                                dashboardAllTime = false
-                                                viewModel.selectPeriod(p)
-                                            },
-                                            summary = if (dashboardAllTime) allTimeSummary else periodSummary,
+                                            period = dashboardPeriod,
+                                            onSelectPeriod = { viewModel.selectDashboardPeriod(it) },
+                                            summary = dashboardSummary,
                                             recentTransactions = activeTransactions,
                                             categories = categories,
                                             currencySymbol = currency.symbol,
