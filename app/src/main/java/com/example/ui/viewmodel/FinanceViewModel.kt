@@ -31,6 +31,8 @@ import com.example.data.sheets.SyncReport
 import com.example.notifications.ReportNotificationManager
 import com.example.security.DashboardPeriodStore
 import com.example.voice.QueryKind
+import com.example.voice.RussianVoiceParser
+import com.example.voice.VoiceParseOutcome
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -43,9 +45,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -458,6 +463,103 @@ class FinanceViewModel(
             QueryKind.EXPENSE -> "Расходы (${period.labelRu.lowercase()}): ${formatCompactMoney(exp, sym)}"
             QueryKind.INCOME -> "Доходы (${period.labelRu.lowercase()}): ${formatCompactMoney(inc, sym)}"
             QueryKind.BALANCE -> "Итог (${period.labelRu.lowercase()}): ${formatCompactMoney(bal, sym)} (доход ${formatCompactMoney(inc, sym)}, расход ${formatCompactMoney(exp, sym)})"
+        }
+    }
+
+    fun handleVoicePhrase(phrase: String) {
+        viewModelScope.launch {
+            val cats = categoriesForVoice()
+            when (val outcome = RussianVoiceParser.parse(phrase, cats)) {
+                is VoiceParseOutcome.QueryParsed ->
+                    _events.tryEmit(answerVoiceQuery(outcome.period, outcome.queryType))
+                is VoiceParseOutcome.NeedsAmount ->
+                    _events.tryEmit("Не расслышал сумму. Скажите, например: «Такси 450».")
+                is VoiceParseOutcome.TransactionParsed ->
+                    saveVoiceTransaction(outcome, cats)
+            }
+        }
+    }
+
+    private suspend fun categoriesForVoice(): List<CategoryItem> {
+        val current = currentCategories.value
+        if (current.isNotEmpty()) return current
+        return withTimeoutOrNull(4000) {
+            categoriesState
+                .filterIsInstance<UiState.Success<List<CategoryItem>>>()
+                .first()
+                .data
+        } ?: current
+    }
+
+    private suspend fun saveVoiceTransaction(
+        outcome: VoiceParseOutcome.TransactionParsed,
+        cats: List<CategoryItem>,
+    ) {
+        var category = outcome.matchedCategory
+        var createdNew = false
+        if (category == null) {
+            val desiredName = outcome.suggestedCategoryName.trim()
+                .ifBlank { if (outcome.type == TransactionType.INCOME) "Прочие доходы" else "Другое" }
+                .take(40)
+            category = cats.firstOrNull {
+                it.name.equals(desiredName, ignoreCase = true) && it.txType == outcome.type
+            }
+            if (category == null) {
+                val colorHex = CategoryCatalog.paletteHexes[cats.size % CategoryCatalog.paletteHexes.size]
+                val iconKey = CategoryCatalog.iconKeyForName(desiredName, outcome.type)
+                val result = repository.saveCategory(
+                    userId = currentUserId,
+                    categoryId = null,
+                    name = desiredName,
+                    type = outcome.type,
+                    iconKey = iconKey,
+                    colorHex = colorHex,
+                    monthlyBudget = 0.0,
+                    sortOrder = cats.size,
+                )
+                val newId = result.getOrNull()
+                if (newId == null) {
+                    _events.tryEmit(result.exceptionOrNull()?.localizedMessage ?: "Не удалось создать категорию")
+                    return
+                }
+                category = CategoryItem(
+                    id = newId,
+                    userId = currentUserId,
+                    name = desiredName,
+                    type = outcome.type.name,
+                    iconKey = iconKey,
+                    colorHex = colorHex,
+                    monthlyBudget = 0.0,
+                    sortOrder = cats.size,
+                )
+                createdNew = true
+            }
+        }
+        val finalCategory = category ?: return
+        val result = repository.addTransaction(
+            userId = currentUserId,
+            type = outcome.type,
+            amount = outcome.amount,
+            categoryId = finalCategory.id,
+            categoryName = finalCategory.name,
+            note = outcome.note,
+            dateEpochDay = outcome.dateEpochDay,
+            source = EntrySource.VOICE,
+        )
+        if (result.isSuccess) {
+            val sign = if (outcome.type == TransactionType.INCOME) "+" else "−"
+            val msg = buildString {
+                append("Добавлено: ")
+                append(finalCategory.name)
+                append(" · ")
+                append(sign)
+                append(formatCompactMoney(outcome.amount, currency.value.symbol))
+                if (createdNew) append(" · новая категория")
+            }
+            _events.tryEmit(msg)
+            maybeAutoBackup()
+        } else {
+            _events.tryEmit(result.exceptionOrNull()?.localizedMessage ?: "Ошибка сохранения")
         }
     }
 

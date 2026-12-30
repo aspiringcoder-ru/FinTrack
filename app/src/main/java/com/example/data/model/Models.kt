@@ -285,6 +285,28 @@ object CategoryCatalog {
         Color(0xFF0F6B4F)
     }
 
+    fun iconKeyForName(name: String, type: TransactionType): String {
+        val n = name.lowercase()
+        return when {
+            n.contains("такси") -> "directions_car"
+            n.contains("бензин") || n.contains("топлив") || n.contains("заправ") -> "local_gas_station"
+            n.contains("продукт") -> "shopping_cart"
+            n.contains("кафе") || n.contains("ресторан") || n.contains("кофе") -> "cafe"
+            n.contains("квартир") || n.contains("аренд") || n.contains("ипотек") -> "home"
+            n.contains("штраф") -> "gavel"
+            n.contains("сервис") || n.contains("ремонт") || n.contains("обслуж") -> "build"
+            n.contains("здоров") || n.contains("аптек") || n.contains("медиц") || n.contains("врач") -> "health"
+            n.contains("одежд") -> "checkroom"
+            n.contains("связ") || n.contains("интернет") || n.contains("подписк") -> "wifi"
+            n.contains("подар") -> "gift"
+            n.contains("игр") || n.contains("развлеч") -> "games"
+            n.contains("кино") -> "movie"
+            n.contains("зарплат") || n.contains("работ") || n.contains("преми") || n.contains("фриланс") -> "work"
+            n.contains("кредит") || n.contains("долг") -> "bank"
+            else -> if (type == TransactionType.INCOME) "trending_up" else "shopping_bag"
+        }
+    }
+
     val defaultPresets: List<CategoryPreset> = listOf(
         // Expense categories
         CategoryPreset("cat_expense_fuel", "Бензин", TransactionType.EXPENSE, "local_gas_station", "#2C6FB8", 0.0),

@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -26,7 +28,7 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -43,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.CategoryCatalog
@@ -57,6 +60,7 @@ import com.example.ui.components.TransactionRow
 import com.example.ui.theme.AmountListStyle
 import com.example.ui.theme.FinTrekColors
 import com.example.ui.viewmodel.PeriodSummary
+import com.example.voice.VoiceListenState
 
 @Composable
 fun DashboardScreen(
@@ -67,9 +71,9 @@ fun DashboardScreen(
     recentTransactions: List<TransactionItem>,
     categories: List<CategoryItem>,
     currencySymbol: String,
+    voiceState: VoiceListenState,
     onVoiceClick: () -> Unit,
     onAddClick: (TransactionType) -> Unit,
-    onSyncClick: () -> Unit,
     onSeeAnalytics: () -> Unit,
     onEditTransaction: (TransactionItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -137,46 +141,37 @@ fun DashboardScreen(
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    QuickActionTile(
-                        label = "Голосом",
-                        icon = Icons.Rounded.Mic,
-                        tint = MaterialTheme.colorScheme.primary,
-                        container = MaterialTheme.colorScheme.primaryContainer,
-                        onClick = onVoiceClick,
-                        testTag = "quick_voice",
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionTile(
-                        label = "Расход",
-                        icon = Icons.Rounded.ArrowUpward,
-                        tint = semantic.expense,
-                        container = semantic.expense.copy(alpha = 0.13f),
-                        onClick = { onAddClick(TransactionType.EXPENSE) },
-                        testTag = "quick_expense",
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionTile(
-                        label = "Доход",
-                        icon = Icons.Rounded.ArrowDownward,
-                        tint = semantic.income,
-                        container = semantic.income.copy(alpha = 0.13f),
-                        onClick = { onAddClick(TransactionType.INCOME) },
-                        testTag = "quick_income",
-                        modifier = Modifier.weight(1f),
-                    )
-                    QuickActionTile(
-                        label = "Таблица",
-                        icon = Icons.Rounded.Sync,
-                        tint = semantic.sync,
-                        container = semantic.sync.copy(alpha = 0.13f),
-                        onClick = onSyncClick,
-                        testTag = "quick_sync",
-                        modifier = Modifier.weight(1f),
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        QuickActionTile(
+                            label = "Доходы",
+                            icon = Icons.Rounded.ArrowUpward,
+                            tint = semantic.income,
+                            container = semantic.income.copy(alpha = 0.13f),
+                            onClick = { onAddClick(TransactionType.INCOME) },
+                            testTag = "quick_income",
+                            modifier = Modifier.weight(1f),
+                        )
+                        VoiceActionButton(
+                            state = voiceState,
+                            onClick = onVoiceClick,
+                            modifier = Modifier.width(84.dp),
+                        )
+                        QuickActionTile(
+                            label = "Расходы",
+                            icon = Icons.Rounded.ArrowDownward,
+                            tint = semantic.expense,
+                            container = semantic.expense.copy(alpha = 0.13f),
+                            onClick = { onAddClick(TransactionType.EXPENSE) },
+                            testTag = "quick_expense",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    VoiceStatusText(state = voiceState)
                 }
             }
 
@@ -271,7 +266,7 @@ fun DashboardScreen(
                         EmptyStateView(
                             icon = Icons.Rounded.ReceiptLong,
                             title = "Операций пока нет",
-                            subtitle = "Нажмите «Голосом» и скажите: «Потратил 450 на кофе» или добавьте запись вручную.",
+                            subtitle = "Нажмите на микрофон и скажите: «Потратил 450 на кофе» или добавьте запись вручную.",
                             actionLabel = "Добавить операцию",
                             onAction = { onAddClick(TransactionType.EXPENSE) },
                         )
@@ -329,6 +324,64 @@ private fun periodAccusative(period: DashboardPeriod): String = when (period) {
     DashboardPeriod.WEEK -> "неделю"
     DashboardPeriod.MONTH -> "месяц"
     DashboardPeriod.YEAR -> "год"
+}
+
+@Composable
+private fun VoiceActionButton(
+    state: VoiceListenState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isListening = state is VoiceListenState.Listening
+    val isProcessing = state is VoiceListenState.Processing
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (isListening) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .clickable(enabled = !isProcessing, onClick = onClick)
+                .testTag("quick_voice"),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                    contentDescription = if (isListening) "Остановить запись" else "Голосовой ввод",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+        }
+        Text(
+            text = "Голос",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun VoiceStatusText(state: VoiceListenState) {
+    val text = when (state) {
+        is VoiceListenState.Listening -> state.partialText.ifBlank { "Слушаю…" }
+        is VoiceListenState.Processing -> "Распознаю…"
+        else -> null
+    } ?: return
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+    )
 }
 
 @Composable

@@ -1,8 +1,12 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -46,6 +50,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -79,10 +84,11 @@ import com.example.ui.screens.SecuritySettingsScreen
 import com.example.ui.screens.SettingsHubScreen
 import com.example.ui.screens.SheetsBackupScreen
 import com.example.ui.screens.TransactionsScreen
-import com.example.ui.screens.VoiceEntrySheet
 import com.example.ui.theme.FinTrekTheme
 import com.example.ui.viewmodel.FinanceViewModel
 import com.example.ui.viewmodel.UiState
+import com.example.voice.VoiceInputManager
+import com.example.voice.VoiceListenState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -265,10 +271,66 @@ private fun AuthenticatedMainShell(
 
     var currentTab by remember { mutableStateOf(MainTab.DASHBOARD) }
     var subScreen by remember { mutableStateOf(SettingsSubScreen.NONE) }
-    var showVoiceSheet by remember { mutableStateOf(false) }
     var showAddSheet by remember { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<TransactionItem?>(null) }
     var addInitialType by remember { mutableStateOf(TransactionType.EXPENSE) }
+
+    val voiceManager = remember { VoiceInputManager(context) }
+    val voiceState by voiceManager.state.collectAsStateWithLifecycle()
+    var voicePermissionError by remember { mutableStateOf<String?>(null) }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            voicePermissionError = null
+            voiceManager.startListening()
+        } else {
+            voicePermissionError = "Для голосового ввода разрешите доступ к микрофону."
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { voiceManager.destroyRecognizer() }
+    }
+
+    LaunchedEffect(voiceState) {
+        when (val state = voiceState) {
+            is VoiceListenState.Recognized -> {
+                viewModel.handleVoicePhrase(state.text)
+                voiceManager.reset()
+            }
+            is VoiceListenState.Error -> {
+                voiceManager.reset()
+                snackbarHostState.showSnackbar(state.message)
+            }
+            else -> Unit
+        }
+    }
+
+    LaunchedEffect(voicePermissionError) {
+        voicePermissionError?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            voicePermissionError = null
+        }
+    }
+
+    val onVoiceClick: () -> Unit = {
+        when (voiceState) {
+            is VoiceListenState.Listening -> voiceManager.stopListening()
+            is VoiceListenState.Processing -> Unit
+            else -> {
+                val granted = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+                if (granted) {
+                    voiceManager.startListening()
+                } else {
+                    micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+        }
+    }
 
     val syncConfig = (syncConfigState as? UiState.Success)?.data
     val schedules = (reportsState as? UiState.Success)?.data.orEmpty()
@@ -410,15 +472,12 @@ private fun AuthenticatedMainShell(
                                             recentTransactions = activeTransactions,
                                             categories = categories,
                                             currencySymbol = currency.symbol,
-                                            onVoiceClick = { showVoiceSheet = true },
+                                            voiceState = voiceState,
+                                            onVoiceClick = onVoiceClick,
                                             onAddClick = { type ->
                                                 editingTransaction = null
                                                 addInitialType = type
                                                 showAddSheet = true
-                                            },
-                                            onSyncClick = {
-                                                currentTab = MainTab.SETTINGS
-                                                subScreen = SettingsSubScreen.SHEETS
                                             },
                                             onSeeAnalytics = { currentTab = MainTab.ANALYTICS },
                                             onEditTransaction = { tx ->
@@ -479,27 +538,6 @@ private fun AuthenticatedMainShell(
                 }
             }
         }
-    }
-
-    if (showVoiceSheet) {
-        VoiceEntrySheet(
-            categories = categories,
-            currencySymbol = currency.symbol,
-            onAnswerQuery = { period, kind -> viewModel.answerVoiceQuery(period, kind) },
-            onConfirmTransaction = { type, amount, cat, fallbackName, note, dateDay, source ->
-                viewModel.addOrUpdateTransaction(
-                    existingId = null,
-                    type = type,
-                    amount = amount,
-                    category = cat,
-                    fallbackCategoryName = fallbackName,
-                    note = note,
-                    dateEpochDay = dateDay,
-                    source = source,
-                )
-            },
-            onDismiss = { showVoiceSheet = false },
-        )
     }
 
     if (showAddSheet) {

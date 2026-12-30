@@ -44,12 +44,14 @@ object RussianVoiceParser {
     private val incomeKeywords = listOf(
         "доход", "зарплат", "аванс", "преми", "получил", "пришл", "приход", "заработал",
         "перевели", "зачислен", "вернул", "возврат", "кэшбэк", "кешбэк", "дивиденд",
-        "процент", "фриланс", "продаж", "продал", "подарил", "выручк", "гонорар", "стипенди"
+        "процент", "фриланс", "продаж", "продал", "подарил", "подарили", "подарила", "подарок", "подарки",
+        "выручк", "гонорар", "стипенди"
     )
 
     private val expenseKeywords = listOf(
-        "потратил", "купил", "оплатил", "заплатил", "перевёл", "перевел", "расход",
-        "минус", "списал", "снял", "выплатил", "покупк", "счёт", "счет", "чек"
+        "потратил", "потратила", "купил", "купила", "оплатил", "оплатила", "заплатил", "заплатила",
+        "перевёл", "перевел", "перевела", "перевели", "расход", "минус", "списал", "снял", "выплатил",
+        "покупк", "счёт", "счет", "чек", "заправил", "заправила"
     )
 
     private val queryKeywords = listOf(
@@ -118,8 +120,9 @@ object RussianVoiceParser {
             else -> TransactionType.EXPENSE
         }
 
-        // 5. Build clean note
+        // 5. Build clean note and a name for a new category
         val note = cleanNote(textWithoutAmount, raw)
+        val suggestedCategoryName = extractSuggestedCategoryName(textWithoutAmount, matchedCategory, type)
 
         return if (amount != null && amount > 0.0) {
             val confidence = when {
@@ -133,7 +136,7 @@ object RussianVoiceParser {
                 type = type,
                 amount = amount,
                 matchedCategory = matchedCategory,
-                suggestedCategoryName = matchedCategory?.name ?: if (type == TransactionType.INCOME) "Прочие доходы" else "Другое",
+                suggestedCategoryName = suggestedCategoryName,
                 note = note,
                 dateEpochDay = dateEpochDay,
                 confidence = confidence,
@@ -295,19 +298,61 @@ object RussianVoiceParser {
         return null
     }
 
-    private fun cleanNote(textWithoutAmount: String, fallbackRaw: String): String {
-        val stopWords = setOf(
-            "потратил", "потратила", "купил", "купила", "оплатил", "оплатила", "заплатил",
-            "заплатила", "получил", "получила", "пришло", "на", "за", "в", "по", "из", "от",
-            "сегодня", "вчера", "позавчера", "добавь", "запиши", "расход", "доход", "минус",
-            "плюс", "перевёл", "перевела", "перевели"
-        )
-        val cleaned = textWithoutAmount
+    private val stopWords = setOf(
+        "потратил", "потратила", "купил", "купила", "оплатил", "оплатила", "заплатил",
+        "заплатила", "получил", "получила", "получили", "пришло", "пришла", "пришли",
+        "подарил", "подарила", "подарили", "заработал", "заработала", "заработали",
+        "вернул", "вернула", "вернули", "продал", "продала", "продали", "заправил", "заправила",
+        "на", "за", "в", "по", "из", "от", "я", "мне", "мы", "нам",
+        "сегодня", "вчера", "позавчера", "назад", "дня", "дней", "день",
+        "добавь", "запиши", "расход", "доход", "минус", "плюс", "перевёл", "перевел",
+        "перевела", "перевели", "расходы", "доходы"
+    )
+
+    private val categoryAliases = mapOf(
+        "такси" to "Такси",
+        "продукты" to "Продукты",
+        "продуктов" to "Продукты",
+        "продуктах" to "Продукты",
+        "кафе" to "Кафе",
+        "кофе" to "Кофе",
+        "одежда" to "Одежда",
+        "одежду" to "Одежда",
+        "одежды" to "Одежда",
+        "аптека" to "Аптека",
+        "аптеку" to "Аптека",
+        "интернет" to "Интернет",
+        "связь" to "Связь",
+        "развлечения" to "Развлечения",
+        "транспорт" to "Транспорт",
+        "здоровье" to "Здоровье",
+        "образование" to "Образование",
+        "подарки" to "Подарки",
+        "подарок" to "Подарки",
+    )
+
+    private fun cleanedWords(textWithoutAmount: String): List<String> =
+        textWithoutAmount
             .replace(Regex("[.,;:!?]+"), " ")
             .split(Regex("\\s+"))
             .filter { it.isNotBlank() && it !in stopWords && !it.matches(Regex("\\d+")) }
-            .joinToString(" ")
-            .trim()
+
+    private fun extractSuggestedCategoryName(
+        textWithoutAmount: String,
+        matchedCategory: CategoryItem?,
+        type: TransactionType,
+    ): String {
+        if (matchedCategory != null) return matchedCategory.name
+        val candidate = cleanedWords(textWithoutAmount).firstOrNull { it.length >= 2 }
+        if (candidate != null) {
+            val canonical = categoryAliases[candidate] ?: candidate.replaceFirstChar { it.titlecase(Locale("ru")) }
+            return canonical.take(40)
+        }
+        return if (type == TransactionType.INCOME) "Прочие доходы" else "Другое"
+    }
+
+    private fun cleanNote(textWithoutAmount: String, fallbackRaw: String): String {
+        val cleaned = cleanedWords(textWithoutAmount).joinToString(" ").trim()
         return if (cleaned.isNotBlank()) {
             cleaned.replaceFirstChar { it.titlecase(Locale("ru")) }.take(120)
         } else {
