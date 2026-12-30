@@ -114,8 +114,9 @@ object RussianVoiceParser {
 
         val matchedCategory = matchCategory(lower, categories, preferIncome = explicitIncome && !explicitExpense)
         val type = when {
-            explicitIncome && !explicitExpense -> TransactionType.INCOME
             explicitExpense && !explicitIncome -> TransactionType.EXPENSE
+            explicitIncome && !explicitExpense -> TransactionType.INCOME
+            explicitExpense -> TransactionType.EXPENSE
             matchedCategory != null -> matchedCategory.txType
             else -> TransactionType.EXPENSE
         }
