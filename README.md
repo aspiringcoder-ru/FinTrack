@@ -54,6 +54,7 @@ CI: workflow **Build Android APK** запускается вручную из в
 
 ## Релизы
 
+- [v1.5](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.5) — голосовой ввод прямо с главной с автоматическим созданием категорий, круглый микрофон по центру, удалена плитка «Таблица», отдельный release-ключ.
 - [v1.4](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.4) — release-сборка без отладочного флага, защита данных от backup, приватные уведомления, очистка кэша при выходе, усиленный PIN/пароль.
 - [v1.3](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.3) — запоминаемый период на главной, независимый от раздела «Сводка».
 - [v1.2](https://github.com/aspiringcoder-ru/FinTrack/releases/tag/v1.2) — выбор периода на главной, круговые графики доходов и расходов, исправления интерфейса.
