@@ -40,6 +40,12 @@
 3. Включите защиту входа: **Ещё → Безопасность и аккаунт**.
 4. Для резервной копии: **Ещё → Резервная копия** — в приложении есть кнопка «Скопировать скрипт» и пошаговая инструкция.
 
+### Скриншоты
+
+| Обзор | Операции | Сводка | Настройки |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/dashboard.jpg" width="200" alt="Обзор"> | <img src="docs/screenshots/operations.jpg" width="200" alt="Операции"> | <img src="docs/screenshots/summary.jpg" width="200" alt="Сводка"> | <img src="docs/screenshots/settings.jpg" width="200" alt="Настройки"> |
+
 ## Сборка
 
 ```bash
