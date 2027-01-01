@@ -200,19 +200,27 @@ fun SecuritySettingsScreen(
                         ) {
                             Text("Автоблокировка в фоне", style = MaterialTheme.typography.titleMedium)
                             val options = listOf(0 to "Сразу", 30 to "30 сек", 60 to "1 мин", 300 to "5 мин")
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                options.forEach { (sec, label) ->
-                                    FilterChip(
-                                        selected = settings.lockTimeoutSeconds == sec,
-                                        onClick = {
-                                            lockManager.setLockTimeout(sec)
-                                            refresh()
-                                        },
-                                        label = { Text(label) },
-                                    )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                options.chunked(2).forEach { rowOptions ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        rowOptions.forEach { (sec, label) ->
+                                            FilterChip(
+                                                selected = settings.lockTimeoutSeconds == sec,
+                                                onClick = {
+                                                    lockManager.setLockTimeout(sec)
+                                                    refresh()
+                                                },
+                                                label = { Text(label, maxLines = 1, softWrap = false) },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        if (rowOptions.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
                                 }
                             }
                         }

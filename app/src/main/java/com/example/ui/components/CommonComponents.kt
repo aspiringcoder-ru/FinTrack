@@ -239,14 +239,14 @@ fun BalanceHeroCard(
                 HeroStatMini(
                     label = "Доходы · $periodLabel",
                     value = "+${FormatUtils.money(periodIncome, currencySymbol)}",
-                    icon = Icons.Rounded.ArrowDownward,
+                    icon = Icons.Rounded.ArrowUpward,
                     accent = Color(0xFF5AE2B3),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 HeroStatMini(
                     label = "Расходы · $periodLabel",
                     value = "−${FormatUtils.money(periodExpense, currencySymbol)}",
-                    icon = Icons.Rounded.ArrowUpward,
+                    icon = Icons.Rounded.ArrowDownward,
                     accent = Color(0xFFF28B8B),
                     modifier = Modifier.fillMaxWidth(),
                 )

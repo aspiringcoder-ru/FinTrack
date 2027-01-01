@@ -114,6 +114,7 @@ enum class ConflictStrategy(val labelRu: String, val descriptionRu: String) {
 
 enum class CurrencyOption(val code: String, val symbol: String, val labelRu: String) {
     RUB("RUB", "₽", "Российский рубль (₽)"),
+    UAH("UAH", "₴", "Украинская гривна (₴)"),
     USD("USD", "$", "Доллар США ($)"),
     EUR("EUR", "€", "Евро (€)"),
     KZT("KZT", "₸", "Казахстанский тенге (₸)");

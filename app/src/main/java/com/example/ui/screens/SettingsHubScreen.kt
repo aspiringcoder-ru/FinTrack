@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.CurrencyOption
 import com.example.data.model.ThemeMode
@@ -170,8 +171,18 @@ fun SettingsHubScreen(
                                 FilterChip(
                                     selected = mode == themeMode,
                                     onClick = { onThemeChange(mode) },
-                                    label = { Text(mode.labelRu) },
-                                    modifier = Modifier.testTag("theme_${mode.name.lowercase()}"),
+                                    label = {
+                                        Text(
+                                            text = mode.labelRu,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("theme_${mode.name.lowercase()}"),
                                 )
                             }
                         }

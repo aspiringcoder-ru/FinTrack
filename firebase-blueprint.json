@@ -7,7 +7,7 @@
       "properties": {
         "userId": { "type": "string", "description": "Firebase Auth UID of owner" },
         "displayName": { "type": "string", "description": "Optional display name" },
-        "currencyCode": { "type": "string", "enum": ["RUB", "USD", "EUR", "KZT"] },
+        "currencyCode": { "type": "string", "enum": ["RUB", "UAH", "USD", "EUR", "KZT"] },
         "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
